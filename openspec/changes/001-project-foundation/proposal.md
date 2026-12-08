@@ -1,0 +1,1080 @@
+# Fundação do projeto — TDOC - Processos Detran RJ
+
+## Why
+
+O sistema legado será reconstruído em uma stack moderna. Antes de qualquer entidade, o
+repositório precisa do scaffold, das convenções de API e UI que todas as changes seguintes
+assumem e das tabelas de referência que as telas usam como dropdown. Esta change existe para
+que as changes de entidade sejam só domínio.
+
+## What Changes
+
+- Scaffold do frontend (nextjs + shadcn/ui) e do backend (nextjs) com prisma, na estrutura de `design.md`.
+- Banco sqlite: migrações versionadas, uma por change.
+- Convenções: REST em `/api/<entidade>`, paginação, contrato de erro de validação.
+- Navegação principal listando cada entidade gerenciada.
+- Tabelas de referência (`movato`, `canclaudo`, `movportador`, `movveiculo`, `movusr`, `unknown_table`, `movvt`, `seqprocesso`) com API somente leitura — sem tela de edição.
+- Variáveis de ambiente documentadas em `.env.example`.
+- Locale pt-BR: datas `DD/MM/YYYY`, símbolo de moeda `R$`; máscaras de entrada e serviços de endereço conforme `design.md` § Máscaras de campo e serviços.
+
+## Capabilities
+
+### New Capabilities
+
+- `app-shell`: navegação, convenções de API, configuração e dados de referência
+- `locale-and-formats`: locale, formatos de data e moeda, máscaras de entrada e os serviços de endereço que os formulários usam
+
+### Modified Capabilities
+
+_none_
+
+## Impact
+
+- Novo repositório; nenhum código existe antes desta change.
+- Toda change seguinte depende das convenções fixadas aqui.
+
+## Não se aplica — regras de tabelas de referência que o sistema novo não grava
+
+Constraints de tabelas que este build só lê (lookups). O dado chega da carga do legado; nada aqui grava nessas tabelas, então nada aplica estas regras.
+
+- `RK-a7752e6167c6`, `RK-fba29183d730`, `RK-d001bc2d55fb` IDATO must reference an existing ATO — tabela `movato`
+- `RK-0004aa2638a7`, `RK-000adc3cceba`, `RK-ce8534743fa0` IDPROCESSO must reference an existing MOVVEICULO — tabela `movato`
+- `RK-f8a97dd88de3`, `RK-6861975fd970`, `RK-0f3e5a0284e6` PLACA must reference an existing MOVVEICULO — tabela `movato`
+- `RK-5ed3c35b7fda` Procedure: TFrmCancLaudo.BtnConfirmaClick — tabela `canclaudo`
+- `RK-5149459b39f7`, `RK-2eeffc767c7f`, `RK-73920c195db0`, `RK-fb273161fb51`, `RK-281be93c999c`, `RK-284ab009f746` IDUSR must reference an existing USUARIO — tabela `movportador`
+- `RK-de36d48acab0`, `RK-2775bfc7a483`, `RK-4753ccdb40c8`, `RK-76feb5b1436f`, `RK-612aae55f0af`, `RK-13fe8c3db75b` IDPORTADOR must reference an existing PORTADOR — tabela `movportador`
+- `RK-0439c426aa75`, `RK-b484fc07988d`, `RK-7f54d16b38e0`, `RK-00f1c1689678`, `RK-991e66902aae`, `RK-1aed59a08a99` IDPROCESSO must reference an existing PROCESSO — tabela `movportador`
+- `RK-0c1d8a624789`, `RK-4e5a644c2dbf` IDUSR must reference an existing USUARIO — tabela `movvt`
+- `RK-a9205a3f893a`, `RK-86079024213c` IDPROCESSO must reference an existing MOVVEICULO — tabela `movvt`
+- `RK-a3ec2afd125c`, `RK-749f48b4cd73` PLACA must reference an existing MOVVEICULO — tabela `movvt`
+- `RK-7b6d8819e826` Procedure: TFMovProcessos2.UltimoCampoDoDetalhe — tabela `movvt`
+- `RK-319fe919f585`, `RK-04e63efad502` Exit: EditPlaca — tabela `movvt`
+- `RK-f72084308fa8` Procedure: TFMovProcessos.HabDet — tabela `movveiculo`
+- `RK-fb4edab84dc3` Change: EditPlaca — tabela `movvt`
+- `RK-b9736364f842`, `RK-d3929c9232f4` IDPROCESSO must reference an existing PROCESSO — tabela `movveiculo`
+- `RK-adc36283efcf`, `RK-5b5fd125041d`, `RK-d22cd4b848ec`, `RK-5507f17d8fd1` IDUSR must reference an existing USUARIO — tabela `movusr`
+- `RK-25eec94c21e1`, `RK-75e7a427774d`, `RK-fbb2c97b506f`, `RK-e5734e864a38` IDPROCESSO must reference an existing PROCESSO — tabela `movusr`
+- `RK-ec6db4ea7619` Exit: Protocolo — tabela `movvt`
+- `RK-18423f0f5e98`, `RK-b17a2ddfb67b` Condition: Q1PUBLICADOWEB = 1 — tabela `movusr`
+- `RK-c454fdceb1a6` Change: DBMemo1 — tabela `movusr`
+- `RK-a397363fcb4c` Function: Tdmd.GeraChaveProcesso — tabela `seqprocesso`
+- `RK-fcd2acfb6572`, `RK-3862a97dcf1b` Condition: (ano >= '01') and (ano <= '99') — tabela `seqprocesso`
+- `RK-55b140a71aea` Function: Tdmd.GeraChaveProcesso2 — tabela `seqprocesso`
+- `RK-a68fb093d7b2` Condition: (copy(Q2.fieldbyname('DESCRICAOMUDANCA').asstring, 1, 5) = 'SAIDA') or (copy(Q2.fieldbyname('DESCRICAOMUDANCA').asstring, 1, 7) = 'Entrada') — tabela `movusr`
+- `RK-81cef4af3709` Condition: (copy(Q2.fieldbyname('DESCRICAOMUDANCA').asstring, 1, 5) = 'SAIDA') — tabela `movusr`
+- `RK-f515e68f33a7` Condition: copy(Q1.fieldbyname('DESCRICAOMUDANCA').AsString, 1, 7) = 'Análise' — tabela `movusr`
+
+## Pendências — regras sem lugar neste build
+
+Regras extraídas do legado que não nomeiam tabela, model nem coluna deste build. Cada uma diz o motivo. Ficam registradas para decisão de produto; nenhuma change as implementa.
+
+- `RK-4de797cfc22e` Procedure: TForm1.Button2Click — o model `UAcertaAtos` não está neste build
+- `RK-371fbee711cb` Operação concluida !!! — o model `UAcertaAtos` não está neste build
+- `RK-4f8f99898502` Procedure: TFMain.ShowHint — o model `UMenuPrincipal` não está neste build
+- `RK-964ef3b86afd` Procedure: TFMain.FormActivate — o model `UMenuPrincipal` não está neste build
+- `RK-34ca0fad89b2` Condition: Not Form_Principal_Ja_Esta_Ativo — o model `UMenuPrincipal` não está neste build
+- `RK-f403332f189b` Procedure: TFMain.Sair1Click — o model `UMenuPrincipal` não está neste build
+- `RK-14c97dceb79f` Condition: Sn('Deseja Sair do Sistema ?') — o model `UMenuPrincipal` não está neste build
+- `RK-daba1b816c1d` Keypress: Form — o model `UMenuPrincipal` não está neste build
+- `RK-74c414a7728b` Procedure: TFMain.SpeedButton9Click — o model `UMenuPrincipal` não está neste build
+- `RK-fab72919df14` Procedure: TFMain.LiberaodeMdulos1Click — o model `UMenuPrincipal` não está neste build
+- `RK-70be74391fe6` Procedure: TFMain.TimerTimer — o model `UMenuPrincipal` não está neste build
+- `RK-0a466c571261` Keydown: Form — o model `UMenuPrincipal` não está neste build
+- `RK-636e14463339` Condition: Key = 88 — o model `UMenuPrincipal` não está neste build
+- `RK-46aeb69d7a0a` Procedure: TFMain.CadastraTodososMdulos1Click — o model `UMenuPrincipal` não está neste build
+- `RK-17ecfacff5bd` Procedure: TFMain.FormCreate — o model `UMenuPrincipal` não está neste build
+- `RK-c7f0ffa7e179` Condition: (dmd.iddosetor = '05') or (dmd.iddosetor = '06') or (dmd.iddosetor = '08') — o model `UMenuPrincipal` não está neste build
+- `RK-441a23e323ee` Procedure: TFMain.Portador1Click — o model `UMenuPrincipal` não está neste build
+- `RK-4f3484806fe2` Autorização exigida: operação 'ACE' no módulo 'CADASTRO DE PORTADORES' — o model `UMenuPrincipal` não está neste build
+- `RK-704e3ec9ad7c` Procedure: TFMain.ComESemNota1Click — o model `UMenuPrincipal` não está neste build
+- `RK-5d43dbc6ead9` Procedure: TFMain.TrocaUsurios1Click — o model `UMenuPrincipal` não está neste build
+- `RK-3d12ceccacc6` Procedure: TFMain.Usurios1Click — o model `UMenuPrincipal` não está neste build
+- `RK-57e347d3d83a` Autorização exigida: operação 'ACE' no módulo 'CADASTRO DE USUÁRIOS' — o model `UMenuPrincipal` não está neste build
+- `RK-9798b2a6051e` Procedure: TFMain.AtosClick — o model `UMenuPrincipal` não está neste build
+- `RK-43842ec6cd9f` Procedure: TFMain.Assunto1Click — o model `UMenuPrincipal` não está neste build
+- `RK-642f9583d186` Procedure: TFMain.Setores1Click — o model `UMenuPrincipal` não está neste build
+- `RK-9a727a20701d` Autorização exigida: operação 'ACE' no módulo 'CADASTRO DE SETORES' — o model `UMenuPrincipal` não está neste build
+- `RK-8b44fa0bb5ec` Procedure: TFMain.Pedido1Click — o model `UMenuPrincipal` não está neste build
+- `RK-783601dea55f` Condition: Assigned(FMovProcessos) — o model `UMenuPrincipal` não está neste build
+- `RK-687d4331bcaa` Procedure: TFMain.ManutenoPesquisas1Click — o model `UMenuPrincipal` não está neste build
+- `RK-619f9d3fcdfd` Autorização exigida: operação 'ACE' no módulo 'PESQUISA' — o model `UMenuPrincipal` não está neste build
+- `RK-4180c56fa0b3` Function: TFMain.ExisteProcesso — o model `UMenuPrincipal` não está neste build
+- `RK-6948be74535b` Condition: Q.fields[0].asinteger <= 0 — o model `UMenuPrincipal` não está neste build
+- `RK-b3e56d55364a` Procedure: TFMain.Anlise1Click — o model `UMenuPrincipal` não está neste build
+- `RK-f5aaf94cc5af` Autorização exigida: operação 'ACE' no módulo 'ANÁLISE' — o model `UMenuPrincipal` não está neste build
+- `RK-967e18bffdd9` Procedure: TFMain.Concluso1Click — o model `UMenuPrincipal` não está neste build
+- `RK-15980df3d2bb`, `RK-41e2a716dfbd`, `RK-e2890fdc1926`, `RK-4064278944d2`, `RK-ae7838b341db`, `RK-8834d9174679`, `RK-8062cafb089f`, `RK-7d1b11271acd`, `RK-d0868ddfee43` Condition: ok — o model `UMenuPrincipal` não está neste build
+- `RK-6ed0361f5a9e`, `RK-4cfbe62dd325`, `RK-34c91cb86ed5` Condition: ExisteProcesso(aux) — o model `UMenuPrincipal` não está neste build
+- `RK-6f76f9cae668` Procedure: TFMain.ParaUmPortador1Click — o model `UMenuPrincipal` não está neste build
+- `RK-a3fc8e37b4cb` Procedure: TFMain.ParaVariosPortadores1Click — o model `UMenuPrincipal` não está neste build
+- `RK-f6724454cb1a` Verifica preenchimento de port1 — o model `UMenuPrincipal` não está neste build
+- `RK-a3a1c2f293fb`, `RK-a2e72a2a7438` Condition: (dmd.tipoportadorusuario = 'SVG') or (dmd.codigousuario = 1) or (dmd.tipoportadorusuario = 'EXP') — o model `UMenuPrincipal` não está neste build
+- `RK-6892d168b38f`, `RK-900de00aa41b`, `RK-3f6ea19228be`, `RK-ba978eda8956`, `RK-c1782da58162` Condition: FHelp.AtivaHelp(Dmd.DsBrPortador) — o model `UMenuPrincipal` não está neste build
+- `RK-668cd97ff76d`, `RK-d68196b54905` Condition: Q.recordcount = 0 — o model `UMenuPrincipal` não está neste build
+- `RK-163464552766` Condition: Dmd.QBrPortador.recordcount > 1 — o model `UMenuPrincipal` não está neste build
+- `RK-1ead81bae0df` Verifica preenchimento de port2 — o model `UMenuPrincipal` não está neste build
+- `RK-f924fa83e9f2`, `RK-82fa4e2b40ce`, `RK-54023e7438ba` Condition: QMuda.recordcount > 0 — o model `UMenuPrincipal` não está neste build
+- `RK-762aef629303` Procedure: TFMain.SaidadeProcessosdeEmplacamento1Click — o model `UMenuPrincipal` não está neste build
+- `RK-12cdbbe868fc`, `RK-b6055b8becc2`, `RK-11971372f98f`, `RK-e29bf6397a22` Condition: FHelp.AtivaHelp(Dmd.DsBrSetor) — o model `UMenuPrincipal` não está neste build
+- `RK-2a933fa90ff7` Condition: (dmd.iddosetor = '02') OR (DMD.IDDOSETOR = '00') — o model `UMenuPrincipal` não está neste build
+- `RK-d9722423b458` Condition: dmd.iddosetor = '00' — o model `UMenuPrincipal` não está neste build
+- `RK-b280717c5b8d` Condition: dmd.tipoportadorusuario = 'SVG' — o model `UMenuPrincipal` não está neste build
+- `RK-f21eab303c2e` Condition: dmd.EXPED = 'EXP' — o model `UMenuPrincipal` não está neste build
+- `RK-8a8b5548a308` Verifica preenchimento de aux — o model `UMenuPrincipal` não está neste build
+- `RK-e59c51e4e18c` Favor preecher o número da guia de saida do UPO !!! — o model `UMenuPrincipal` não está neste build
+- `RK-6d1dd66c507e` Condition: not ok — o model `UMenuPrincipal` não está neste build
+- `RK-de2640ab2793` Condition: dmd.EXPED = 'EXPD' — o model `UMenuPrincipal` não está neste build
+- `RK-c9a48f2cf24f` Procedure: TFMain.Manuteno1Click — o model `UMenuPrincipal` não está neste build
+- `RK-acf0af739db3` Procedure: TFMain.Mudasenha1Click — o model `UMenuPrincipal` não está neste build
+- `RK-814d9ea130cd` Procedure: TFMain.ImprimeEtiqueta1Click — o model `UMenuPrincipal` não está neste build
+- `RK-bfa367612a66` Condition: InputQuery('Impressão de Etiquetas', 'Informe número inicial:', numini) — o model `UMenuPrincipal` não está neste build
+- `RK-1c915ef02459` Condition: InputQuery('Impressão de Etiquetas', 'Informe número final:', numfin) — o model `UMenuPrincipal` não está neste build
+- `RK-407e005c51b0` Condition: Q1.recordcount > 0 — o model `UMenuPrincipal` não está neste build
+- `RK-f8d5d6d3023e` Procedure: TFMain.ProcessosporAnalista1Click — o model `UMenuPrincipal` não está neste build
+- `RK-f91cf0064e5c` Condition: (dmd.tipoportadorusuario = 'SVG') or (dmd.codigousuario = 1) — o model `UMenuPrincipal` não está neste build
+- `RK-1d8e14a63d79`, `RK-b374b6c3556e`, `RK-0cdc964ebb00`, `RK-a400da53b683` Condition: sn('Deseja imprimir todos ?') — o model `UMenuPrincipal` não está neste build
+- `RK-a7a6a741227c`, `RK-ef2c5daf34eb`, `RK-6ef9d1c41f5c`, `RK-81e2abd0f3ca` Verifica preenchimento de portaux — o model `UMenuPrincipal` não está neste build
+- `RK-62cf5db90955` Procedure: TFMain.RetornodeProcessos1Click — o model `UMenuPrincipal` não está neste build
+- `RK-67588dc9a873` Autorização exigida: operação 'ACE' no módulo 'ESTORNO' — o model `UMenuPrincipal` não está neste build
+- `RK-cab8a38ab9d4` Condition: ExisteProcesso(numaux) — o model `UMenuPrincipal` não está neste build
+- `RK-1df456e9439d` Condition: (dmd.codigousuario = 1) or (dmd.PortadorUsuario = EXPED) or (dmd.codigousuario = 5164) or (dmd.codigousuario = 5139) — o model `UMenuPrincipal` não está neste build
+- `RK-1864b6ca895a` Condition: (dmd.codigousuario = 5164) or (dmd.codigousuario = 5139) — o model `UMenuPrincipal` não está neste build
+- `RK-42eff239eb9b` Procedure: TFMain.ProdutividadeporAnalista1Click — o model `UMenuPrincipal` não está neste build
+- `RK-693a4bb52070`, `RK-b9cd48e37ee0` Autorização exigida: operação 'ACE' no módulo 'RELATORIO DE PRODUTIVIDADE POR ANALISTA' — o model `UMenuPrincipal` não está neste build
+- `RK-534c046150ee`, `RK-bf3a6a55c868`, `RK-c07528293ed6`, `RK-ec6098431cf3`, `RK-851ed0612933`, `RK-99c7491d65a6`, `RK-b2e061661317`, `RK-74d86ada7f80`, `RK-53aaee28f845`, `RK-99b927664f06`, `RK-9d8f39dbe277`, `RK-5d1c5071e4df`, `RK-e50238c8c0bc`, `RK-f255c5d9cb57`, `RK-d3c48746c7e5`, `RK-bc3ca569bdd4` Condition: FDatas.LeDatas — o model `UMenuPrincipal` não está neste build
+- `RK-dcd778661400` Procedure: TFMain.HistricoFornecedor1Click — o model `UMenuPrincipal` não está neste build
+- `RK-57add10fbfe0` Condition: FHelp.AtivaHelp(Dmd.DsBrAto) — o model `UMenuPrincipal` não está neste build
+- `RK-6db79ba0b9e8` Verifica preenchimento de ATOaux — o model `UMenuPrincipal` não está neste build
+- `RK-c06e3455074e` Procedure: TFMain.MovimentaoManutenoBaixa1Click — o model `UMenuPrincipal` não está neste build
+- `RK-9b51ac6cb786` Procedure: TFMain.TempoMdiodeProcesso1Click — o model `UMenuPrincipal` não está neste build
+- `RK-66f8c3714f8d` Procedure: TFMain.InclusoManutenoPesquisa1Click — o model `UMenuPrincipal` não está neste build
+- `RK-2be265360134`, `RK-0ebd15cca9d1` Autorização exigida: operação 'ACE' no módulo 'CADASTRO DE DOCUMENTOS' — o model `UMenuPrincipal` não está neste build
+- `RK-c48e8cb5fa2e` Condition: QualTipo >= 0 — o model `UMenuPrincipal` não está neste build
+- `RK-e23faabfdbe4` Condition: QualTipo = 0 — o model `UMenuPrincipal` não está neste build
+- `RK-fc2d97aa2e0c` Condition: QualTipo = 1 — o model `UMenuPrincipal` não está neste build
+- `RK-86cbe9a375b7` Condition: QualTipo = 2 — o model `UMenuPrincipal` não está neste build
+- `RK-7af086bbe6ae` Condition: QualTipo = 3 — o model `UMenuPrincipal` não está neste build
+- `RK-8fb255d01fe6` Condition: QualTipo = 4 — o model `UMenuPrincipal` não está neste build
+- `RK-617207db2b1f` Condition: QualTipo = 5 — o model `UMenuPrincipal` não está neste build
+- `RK-ea405d6857a4` Condition: QualTipo = 6 — o model `UMenuPrincipal` não está neste build
+- `RK-0dd9b2c9087b` Procedure: TFMain.RelatriodeDocumentosExpedidos1Click — o model `UMenuPrincipal` não está neste build
+- `RK-5a3568033deb` Autorização exigida: operação 'ACE' no módulo 'RELATORIO DE DOCUMENTOS EXPEDIDOS' — o model `UMenuPrincipal` não está neste build
+- `RK-797ff6c607f9` Procedure: TFMain.AtosPraticadosnoPerodo1Click — o model `UMenuPrincipal` não está neste build
+- `RK-7ef0f3e443d2` Procedure: TFMain.Anlise2Click — o model `UMenuPrincipal` não está neste build
+- `RK-81f50fefaf79` Procedure: TFMain.VisualizarLogdeumprocesso1Click — o model `UMenuPrincipal` não está neste build
+- `RK-b44f862e3a83` Autorização exigida: operação 'ACE' no módulo 'VISUALIZA LOG DE USUÁRIO' — o model `UMenuPrincipal` não está neste build
+- `RK-0c39e39f108e` Procedure: TFMain.SaidaSimples1Click — o model `UMenuPrincipal` não está neste build
+- `RK-e6032ad7418e` Condition: copy(aux, 1, 1) = 'U' — o model `UMenuPrincipal` não está neste build
+- `RK-d3fb07757c07` Condition: FEmiteGuiaSaida.mudaport — o model `UMenuPrincipal` não está neste build
+- `RK-cb6c54a3b435` Procedure: TFMain.Button1Click — o model `UMenuPrincipal` não está neste build
+- `RK-0892da847e29` Procedure: TFMain.ProcessossemTransfernciadePortador1Click — o model `UMenuPrincipal` não está neste build
+- `RK-f677844a197f` Condition: portaux = 'TODOS' — o model `UMenuPrincipal` não está neste build
+- `RK-e6193ff06e49` Procedure: TFMain.ProcessosPorGuiadeRemessadeEntrada1Click — o model `UMenuPrincipal` não está neste build
+- `RK-20f364c86d70` Condition: sn('Deseja imprimir todos os setores ?') — o model `UMenuPrincipal` não está neste build
+- `RK-5f87c4f03c6f` Verifica preenchimento de setoraux — o model `UMenuPrincipal` não está neste build
+- `RK-b5ad790f794e` Condition: sn('Deseja imprimir todas as Guias ?') — o model `UMenuPrincipal` não está neste build
+- `RK-1a9eaa8748a1` Condition: aux <> 'TODOS' — o model `UMenuPrincipal` não está neste build
+- `RK-48455c7e9dcf` Procedure: TFMain.EstatisticadeEntradadeProcessos1Click — o model `UMenuPrincipal` não está neste build
+- `RK-774806f64a3d` Procedure: TFMain.LaudosdeVistoriaUtilizados1Click — o model `UMenuPrincipal` não está neste build
+- `RK-bb77d221be33`, `RK-2c612409fe24` Autorização exigida: operação 'ACE' no módulo 'RELATORIO DE LAUDOS UTILIZADOS' — o model `UMenuPrincipal` não está neste build
+- `RK-bc69ab5f8081`, `RK-da3252b0e116` Condition: InputQuery('Relatório de LAUDOS Emitidos', 'Informe número inicial:', numini) — o model `UMenuPrincipal` não está neste build
+- `RK-6c729e6d3f8c` Condition: InputQuery('Relatório de LAUDOS´s Emitidos', 'Informe número final:', numfin) — o model `UMenuPrincipal` não está neste build
+- `RK-0a69db120317` Procedure: TFMain.SetordeDestino1Click — o model `UMenuPrincipal` não está neste build
+- `RK-e2d43a4fa763` Procedure: TFMain.Assunto2Click — o model `UMenuPrincipal` não está neste build
+- `RK-9494f1a9428b` Procedure: TFMain.Ato1Click — o model `UMenuPrincipal` não está neste build
+- `RK-3fa185df777b` Procedure: TFMain.ProcessossemConcluso1Click — o model `UMenuPrincipal` não está neste build
+- `RK-8f8b248e795d` Autorização exigida: operação 'ACE' no módulo 'RELATORIO DE DOCUMENTOS SEM CONCLUSAO' — o model `UMenuPrincipal` não está neste build
+- `RK-1d817e01472e` Condition: inputquery('DOCUMENTOS SEM CONCLUSÃO', 'Informe o tipo de Documento :', tipodoc) — o model `UMenuPrincipal` não está neste build
+- `RK-ab6fcef5dd32` Procedure: TFMain.CheckupdeFaixas1Click — o model `UMenuPrincipal` não está neste build
+- `RK-65e98b88c32a` Procedure: TFMain.CadastraFaixas1Click — o model `UMenuPrincipal` não está neste build
+- `RK-9a35a521216f` Procedure: TFMain.Cadastra1Click — o model `UMenuPrincipal` não está neste build
+- `RK-2f19607dc855`, `RK-110312094d85` Autorização exigida: operação 'ACE' no módulo 'VISTORIA EM TRANSITO' — o model `UMenuPrincipal` não está neste build
+- `RK-bde066ee7428` Procedure: TFMain.EstatsticadeVistoriaemTrnsitoporMunicipio1Click — o model `UMenuPrincipal` não está neste build
+- `RK-1cfb6c7ed421`, `RK-2456683bf1ed` Autorização exigida: operação 'ACE' no módulo 'RELATORIO ESTATISTICO DE VISTORIA EM TRANSITO' — o model `UMenuPrincipal` não está neste build
+- `RK-77857c80b2fa` Procedure: TFMain.EstatsticaporAssunto1Click — o model `UMenuPrincipal` não está neste build
+- `RK-26b2cffa097c` Procedure: TFMain.objectVistoriaemTrnsito1TMenuItem1Click — o model `UMenuPrincipal` não está neste build
+- `RK-355208c658ad` Procedure: TFMain.CadastraFaixas2Click — o model `UMenuPrincipal` não está neste build
+- `RK-6d3d1a063685` Procedure: TFMain.CheckupdeFaixas2Click — o model `UMenuPrincipal` não está neste build
+- `RK-b26fd45aaa2b` Procedure: TFMain.LaudosCancelados2Click — o model `UMenuPrincipal` não está neste build
+- `RK-97a11f4020b9` Autorização exigida: operação 'ACE' no módulo 'RELATORIO DE LAUDOS CANCELADOS' — o model `UMenuPrincipal` não está neste build
+- `RK-ba50ed135113` Procedure: TFMain.EstatsticadeVistoriaemTrnsitoporMunicipio2Click — o model `UMenuPrincipal` não está neste build
+- `RK-2b59386be35e` Procedure: TFMain.LaudosdeVistoriaUtilizados2Click — o model `UMenuPrincipal` não está neste build
+- `RK-706801a71986` Condition: InputQuery('Relatório de LAUDOS Emitidos', 'Informe número final:', numfin) — o model `UMenuPrincipal` não está neste build
+- `RK-fd37a4e7b7e3` Procedure: TFMain.LaudosCancelados1Click — o model `UMenuPrincipal` não está neste build
+- `RK-dec3ba16b43c` Autorização exigida: operação 'ACE' no módulo 'CANCELAMENTO DE LAUDOS' — o model `UMenuPrincipal` não está neste build
+- `RK-5b22c540d8ac` Procedure: TFMain.EstatsticadeSaidadeProcessos1Click — o model `UMenuPrincipal` não está neste build
+- `RK-d11041caa5a5` Procedure: TFMain.EstatsticadeTramitaoporUsurio1Click — o model `UMenuPrincipal` não está neste build
+- `RK-36c5bf75511d` Procedure: TFMain.ProcessosTransferidosparaPortador1Click — o model `UMenuPrincipal` não está neste build
+- `RK-699e854bc93a` Condition: sn('Deseja imprimir todos os portadores?') — o model `UMenuPrincipal` não está neste build
+- `RK-315c67691d22` Function: TFMain.GetStateK — o model `UMenuPrincipal` não está neste build
+- `RK-0c77150ef51c` Procedure: TFMain.MNConfRecClick — o model `UMenuPrincipal` não está neste build
+- `RK-db050e6d8ae5`, `RK-09aab0e58c9c` Condition: (portadorrec = dmd.portadorusuario) or (portadorrec = dmd.PortadorAux1) or (portadorrec = dmd.PortadorAux2) — o model `UMenuPrincipal` não está neste build
+- `RK-1e464da2ae27` Procedure: TFMain.CancelaRecebimento1Click — o model `UMenuPrincipal` não está neste build
+- `RK-027437ed1cbd` Procedure: TFMain.ExpedioInclusoManutenoPesquisa1Click — o model `UMenuPrincipal` não está neste build
+- `RK-181100b7baa0` Condition: sn('Confirma Dados?') — o model `UCancLaudo` não está neste build
+- `RK-ab3c922a2ef3` Procedure: TFrmCancLaudo.BtnSairClick — o model `UCancLaudo` não está neste build
+- `RK-1e878ae6bd3f` Keypress: Form — o model `UCancLaudo` não está neste build
+- `RK-37c1e24830f9` Procedure: TFrmCancLaudo.FormHide — o model `UCancLaudo` não está neste build
+- `RK-20071ed4dd66` Exit: Laudo — o model `UCancLaudo` não está neste build
+- `RK-59e1925d97c2` Verifica preenchimento de Laudo — o model `UCancLaudo` não está neste build
+- `RK-07b8a87e11e9` Favor preencher o campo Nº do Laudo!!! — o model `UCancLaudo` não está neste build
+- `RK-2ca5973aa373` Verifica se Q retornou registro — o model `UCancLaudo` não está neste build
+- `RK-3a3aee98abe7` Verifica se Q1 retornou registro — o model `UCancLaudo` não está neste build
+- `RK-8687067ca366` Condition: Q.recordcount = 0 — o model `UCancLaudo` não está neste build
+- `RK-32a2baabc134` Laudo já Cancelado!!! — o model `UCancLaudo` não está neste build
+- `RK-d935b64e2996` Procedure: TFRelLaudosCanc.QRLabel7Print — o model `URelLaudosCanc` não está neste build
+- `RK-1945ccc7d8d3` Procedure: TFRelLaudosCanc.QRLabel6Print — o model `URelLaudosCanc` não está neste build
+- `RK-6d905ba129d3` Keypress: Form — o model `UMostraMovPortador` não está neste build
+- `RK-e5211443a390` Condition: Pag = Pg0 — o model `UCadAnalise` não está neste build
+- `RK-9f974a2ad65e` Keypress: Form — o model `UCadAnalise` não está neste build
+- `RK-44957fdb0b5f` Condition: (Pages.ActivePage <> Pg0) — o model `UCadAnalise` não está neste build
+- `RK-89290a79e24f` Procedure: TFCadAnalise.BtFecharClick — o model `UCadAnalise` não está neste build
+- `RK-c650fdc9cf16` Procedure: TFCadAnalise.FormShow — o model `UCadAnalise` não está neste build
+- `RK-dd4913e233e9` Condition: not EAnalise — o model `UCadAnalise` não está neste build
+- `RK-95f908b6ea03` Procedure: TFCadAnalise.FormHide — o model `UCadAnalise` não está neste build
+- `RK-6926c76d889a` Procedure: TFCadAnalise.BtIncluirClick — o model `UCadAnalise` não está neste build
+- `RK-b7232826f95a` Procedure: TFCadAnalise.BtGravarClick — o model `UCadAnalise` não está neste build
+- `RK-b1690edad7db` Condition: EAnalise — o model `UCadAnalise` não está neste build
+- `RK-531a3dc1491f` Procedure: TFCadAnalise.BtCancelarClick — o model `UCadAnalise` não está neste build
+- `RK-800a20ea5700` Procedure: TFCadAnalise.BtExcluirClick — o model `UCadAnalise` não está neste build
+- `RK-90e75f5cdf9e` Condition: Sn('Confirma Exclusão ?') — o model `UCadAnalise` não está neste build
+- `RK-55de78766551` Procedure: TFCadAnalise.BtPesquisasClick — o model `UCadAnalise` não está neste build
+- `RK-4efc1bff8c08` Verifica preenchimento de straux — o model `UCadAnalise` não está neste build
+- `RK-0edf9936a244` Condition: IsEmpty — o model `UCadAnalise` não está neste build
+- `RK-45e4cb1d4547` Procedure: TFCadAnalise.BtDesfazClick — o model `UCadAnalise` não está neste build
+- `RK-39c257016e9f` Procedure: TFCadAnalise.BtTransfClick — o model `UCadAnalise` não está neste build
+- `RK-4cef0a9b9a4f` Condition: Sn('Confirma Transferência ?') — o model `UCadAnalise` não está neste build
+- `RK-727d6b32bada` Procedure: TFConfirmaRecebimento.BtCancelaClick — o model `UConfirmaRecebimento` não está neste build
+- `RK-73caeabbf700` Condition: sair — o model `UConfirmaRecebimento` não está neste build
+- `RK-8833c9cb288b` Condition: CLBMuda.Checked[F] — o model `UConfirmaRecebimento` não está neste build
+- `RK-f61e48306b2f`, `RK-865bf10a4e4f`, `RK-f573bf93f188` Condition: not (Dmd.canc) — o model `UConfirmaRecebimento` não está neste build
+- `RK-c8a28cedfb8c` Operação Abortada, tente novamente!! — o model `UConfirmaRecebimento` não está neste build
+- `RK-eaa39b78795a`, `RK-4e221d4b7cfe` Condition: Dmd.DBProc.InTransaction — o model `UConfirmaRecebimento` não está neste build
+- `RK-212321eeaf74`, `RK-a3ad172f3420`, `RK-b0ebcf8db963`, `RK-28a72af2d78f` Condition: Dmd.canc — o model `UConfirmaRecebimento` não está neste build
+- `RK-cdc18917bcfa` Condition: (Dmd.canc) — o model `UConfirmaRecebimento` não está neste build
+- `RK-f53c9fe86fb9` Condition: (QCancela.recordcount > 0) — o model `UConfirmaRecebimento` não está neste build
+- `RK-224e0e0eb13a`, `RK-4a993397eb87` Condition: not (FConfirmaRecebimento.Active) — o model `UConfirmaRecebimento` não está neste build
+- `RK-20d5c09f2677` Condition: QMuda.recordcount > 0 — o model `UConfirmaRecebimento` não está neste build
+- `RK-0cd111963ee3` Keydown: Form — o model `UConfirmaRecebimento` não está neste build
+- `RK-71a471e86e34` Procedure: TFConfirmaRecebimento.FormClose — o model `UConfirmaRecebimento` não está neste build
+- `RK-bf4d44a47490` Procedure: TFEmiteGuiaSaida.QRLabel13Print — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-bdbe2189ddbd`, `RK-62e9ae977642` Condition: not Qry.eof — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-0b77f310c1dd` Condition: (dmd.iddosetor = '02') OR (mudaport) — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-6e4bacd1c878` Procedure: TFEmiteGuiaSaida.Qr1BeforePrint — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-93e68dce3f44`, `RK-15a1ae20adef` Condition: mudaport — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-7b098b8e87db` Procedure: TFEmiteGuiaSaida.QRLabel3Print — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-ef7770247bd9` Procedure: TFEmiteGuiaSaida.QRLabel7Print — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-55c691d9fffa` Procedure: TFEmiteGuiaSaida.QRBand1AfterPrint — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-d8678dfe3def` Procedure: TFEmiteGuiaSaida.QRLabel5Print — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-810d92b76ca6` Procedure: TFEmiteGuiaSaida.QRLabel59Print — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-05f55978d146` Verifica preenchimento de fmudaportador.obs — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-8ad08363dff5` Procedure: TFEmiteGuiaSaida.QRLabel4Print — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-c7e1b54843df` Condition: IDDOSETOR = '00' — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-8a2b1602f198` Condition: IDDOSETOR = '02' — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-cb1b2e682607` Condition: IDDOSETOR = '05' — o model `UEmiteGuiaSaida2` não está neste build
+- `RK-e97029b737d3` Procedure: TSplashScreen.ShowSplash — o model `USpScreen` não está neste build
+- `RK-263730ebee27` Procedure: TSplashScreen.TurnOff — o model `USpScreen` não está neste build
+- `RK-2fa5488a9555` Procedure: TSplashScreen.Timer1Timer — o model `USpScreen` não está neste build
+- `RK-d62f987d2248` Procedure: TSplashScreen.FormCreate — o model `USpScreen` não está neste build
+- `RK-2ea4079ec89d` Procedure: TFRelProcPorGuia.QRLabel10Print — o model `URelProcPorGuia` não está neste build
+- `RK-35408e1db181` Procedure: TFRelProcPorGuia.QRLabel1Print — o model `URelProcPorGuia` não está neste build
+- `RK-de8be91ff6c3` Procedure: TFPegaTipoDoc.FormShow — o model `UPegaTipoDoc` não está neste build
+- `RK-4902eaa9044c` Procedure: TFPegaTipoDoc.Rb1Click — o model `UPegaTipoDoc` não está neste build
+- `RK-1ffe71916cdb` Condition: rb1.checked — o model `UPegaTipoDoc` não está neste build
+- `RK-107ab4b9a310` Condition: rb2.checked — o model `UPegaTipoDoc` não está neste build
+- `RK-efe52329eb18` Condition: rb3.checked — o model `UPegaTipoDoc` não está neste build
+- `RK-d08ba22c5a10` Condition: rb4.checked — o model `UPegaTipoDoc` não está neste build
+- `RK-e0a1412de866` Condition: rb5.checked — o model `UPegaTipoDoc` não está neste build
+- `RK-c187e56ed957` Condition: rb6.checked — o model `UPegaTipoDoc` não está neste build
+- `RK-cdbdb32d495a` Condition: rb7.checked — o model `UPegaTipoDoc` não está neste build
+- `RK-ba8f08ed467b` Procedure: TFRelEstatisticoVT.QRLabel16Print — o model `URelEstatisticoVT` não está neste build
+- `RK-345643a768ec` Procedure: TFRelEstatisticoVT.QRLabel1Print — o model `URelEstatisticoVT` não está neste build
+- `RK-b05e26c879d2` Procedure: TFRelEstatisticoVT.QRBand2BeforePrint — o model `URelEstatisticoVT` não está neste build
+- `RK-00122176216e` Condition: q1.fieldbyname('TOT').asinteger > 10 — o model `URelEstatisticoVT` não está neste build
+- `RK-a8c60d0d8e12` Condition: Pag = Pg0 — o model `UCadDocumentos` não está neste build
+- `RK-0198ae2f38fc` Keypress: Form — o model `UCadDocumentos` não está neste build
+- `RK-76345302334e` Condition: (Pages.ActivePage <> Pg0) — o model `UCadDocumentos` não está neste build
+- `RK-92ca354b40cb` Procedure: TFCadDocumentos.BtFecharClick — o model `UCadDocumentos` não está neste build
+- `RK-88276ebcb58a` Procedure: TFCadDocumentos.FormShow — o model `UCadDocumentos` não está neste build
+- `RK-d67a09936175` Condition: not Fmain.EInclDoc — o model `UCadDocumentos` não está neste build
+- `RK-4962f84e5bd5` Procedure: TFCadDocumentos.FormHide — o model `UCadDocumentos` não está neste build
+- `RK-ac5a0241f3b1` Procedure: TFCadDocumentos.BtIncluirClick — o model `UCadDocumentos` não está neste build
+- `RK-cb33febd585d` Autorização exigida: operação 'INC' no módulo 'CADASTRO DE DOCUMENTOS' — o model `UCadDocumentos` não está neste build
+- `RK-c5bfc500f348` Change: EditNumero — o model `UCadDocumentos` não está neste build
+- `RK-3dc17c582e0e` Procedure: TFCadDocumentos.BtGravarClick — o model `UCadDocumentos` não está neste build
+- `RK-5560b605a8c2` Condition: State in [dsinsert, dsedit] — o model `UCadDocumentos` não está neste build
+- `RK-8ad52904d269` Procedure: TFCadDocumentos.BtCancelarClick — o model `UCadDocumentos` não está neste build
+- `RK-f9e2bd35e275` Condition: estouincluindo and gereichave — o model `UCadDocumentos` não está neste build
+- `RK-540f9d47b405` Autorização exigida: operação 'ALT' no módulo 'CADASTRO DE DOCUMENTOS' — o model `UCadDocumentos` não está neste build
+- `RK-cd39d08e5fe0` Autorização exigida: operação 'EXC' no módulo 'CADASTRO DE DOCUMENTOS' — o model `UCadDocumentos` não está neste build
+- `RK-b72f44e80dea` Condition: Sn('Confirma Cancelamento ?') — o model `UCadDocumentos` não está neste build
+- `RK-6b5b224856a0` Procedure: TFCadDocumentos.BtPesquisasClick — o model `UCadDocumentos` não está neste build
+- `RK-104ffa0e480a` Procedure: TFCadDocumentos.BtDesfazClick — o model `UCadDocumentos` não está neste build
+- `RK-338fe41d7f57` Exit: EditNumero — o model `UCadDocumentos` não está neste build
+- `RK-653975e69925` Aplica-se quando o registro está em [dsinsert, dsedit] — o model `UCadDocumentos` não está neste build
+- `RK-45b228b4ef30` Verifica preenchimento de campo do tipo TDbEdit — o model `UCadDocumentos` não está neste build
+- `RK-0726152adf44` Procedure: TFCadDocumentos.BtHelpSetorClick — o model `UCadDocumentos` não está neste build
+- `RK-bca0b4db321c`, `RK-55cfd66decab` Aplica-se quando o registro está em [DsInsert, DSEdit] — o model `UCadDocumentos` não está neste build
+- `RK-dd38f6590165` Condition: FHelp.AtivaHelp(Dmd.DsBrSetor) — o model `UCadDocumentos` não está neste build
+- `RK-b973dd802269` Exit: EditSetor — o model `UCadDocumentos` não está neste build
+- `RK-ffc4a1f4e231` Aplica-se quando o registro está em [DsInsert, DsEdit] — o model `UCadDocumentos` não está neste build
+- `RK-22c426c690e7` Exit: DBRTipo — o model `UCadDocumentos` não está neste build
+- `RK-6a11d6f15e06` Campo Tipo de Documento é Obrigatório !!! — o model `UCadDocumentos` não está neste build
+- `RK-9933f6009154` Procedure: TFCadDocumentos.Assunto1Click — o model `UCadDocumentos` não está neste build
+- `RK-98d9c728ff26`, `RK-283671c86651`, `RK-e970f543e7d1`, `RK-cdffd375a25a` Verifica preenchimento de straux — o model `UCadDocumentos` não está neste build
+- `RK-f37a5dce3a5e`, `RK-0a15b20caa2d`, `RK-c290b592e10c`, `RK-3400aa2aee99`, `RK-21f88bea6bfd`, `RK-79b153d6bb81` Condition: IsEmpty — o model `UCadDocumentos` não está neste build
+- `RK-61a414bb397f` Procedure: TFCadDocumentos.Tipo1Click — o model `UCadDocumentos` não está neste build
+- `RK-e0c96007004f` Procedure: TFCadDocumentos.Numero1Click — o model `UCadDocumentos` não está neste build
+- `RK-f7980a29992c` Procedure: TFCadDocumentos.Setor1Click — o model `UCadDocumentos` não está neste build
+- `RK-f2ff95517a80` Condition: FHelp.AtivaHelp(DsBrSetor) — o model `UCadDocumentos` não está neste build
+- `RK-7d38b9bce5fa` Procedure: TFCadDocumentos.BtEntregaClick — o model `UCadDocumentos` não está neste build
+- `RK-74040f5d8fb7` Autorização exigida: operação 'INC' no módulo 'OBS SAIDA/RESPOSTA DE DOCUMENTOS' — o model `UCadDocumentos` não está neste build
+- `RK-d6757ec4e379` Condition: FDatas.LeDatas — o model `UCadDocumentos` não está neste build
+- `RK-375493406c9b` Condition: InputQuery('Resposta de Documento', 'Informe o tipo de resposta:', tiporesp) — o model `UCadDocumentos` não está neste build
+- `RK-d18bf21f6bd4` Procedure: TFCadDocumentos.BtMostraConteudoClick — o model `UCadDocumentos` não está neste build
+- `RK-df816e3d318f` Condition: arqstr <> 'XX' — o model `UCadDocumentos` não está neste build
+- `RK-f4af1ffcc87c`, `RK-ff2634f84d3e` Condition: FileExists(arqstr) — o model `UCadDocumentos` não está neste build
+- `RK-c8b9efc8a1c6` Procedure: TFCadDocumentos.ProcessoparaDesarquivamento1Click — o model `UCadDocumentos` não está neste build
+- `RK-176eae7b2bca` Procedure: TFCadDocumentos.Desarquivamentopendenteporsolicitante1Click — o model `UCadDocumentos` não está neste build
+- `RK-f32720583b0d` Condition: FHelp.AtivaHelp(DsBrUsr) — o model `UCadDocumentos` não está neste build
+- `RK-eb0ec0735760` Procedure: TForm1.Button2Click — o model `UAcertaPortador` não está neste build
+- `RK-8dbbb923b245` Procedure: TForm1.Button1Click — o model `UAcertaPortador` não está neste build
+- `RK-ac038ff70e07` Operação concluida !!! — o model `UAcertaPortador` não está neste build
+- `RK-d6bef99ab06e` Operação NÃO REALIZADA !!! — o model `UAcertaPortador` não está neste build
+- `RK-b7bd04eb797b` Procedure: TFUsr.FormShow — o model `UUsr` não está neste build
+- `RK-5daac2602fc0` Procedure: TFUsr.FormHide — o model `UUsr` não está neste build
+- `RK-e0704422ce30` Procedure: TFUsr.BtConfirmaClick — o model `UUsr` não está neste build
+- `RK-2dc17220f0fb` Verifica preenchimento de EditSenha — o model `UUsr` não está neste build
+- `RK-70e36bee54f0` Condition: (Criptografa(EditSenha) = SenhaDoUsuario) — o model `UUsr` não está neste build
+- `RK-ec656c3e3558` Condition: (Tenta In [1 .. 3]) And (Not SenhaOK) — o model `UUsr` não está neste build
+- `RK-2a891bcbb9fb` Condition: ((Tenta >= 2) And (Not SenhaOk)) — o model `UUsr` não está neste build
+- `RK-1d55f2f25803` Condition: Dmd.StatusUsr = 'B' — o model `UUsr` não está neste build
+- `RK-495a46c728ce` Verifica preenchimento de portaux — o model `UUsr` não está neste build
+- `RK-169735bfe7de` Condition: ok — o model `UUsr` não está neste build
+- `RK-9409368d0693` Condition: Fmain.ConfirmaRec — o model `UUsr` não está neste build
+- `RK-6c4efd2008bd` Procedure: TFUsr.BtCancelarClick — o model `UUsr` não está neste build
+- `RK-e89262624500` Condition: Not SenhaOk — o model `UUsr` não está neste build
+- `RK-836fd7505c84` Keydown: Form — o model `UUsr` não está neste build
+- `RK-b8b21bdc7ad1` Condition: Key = 13 — o model `UUsr` não está neste build
+- `RK-e0eae76656aa` Condition: Key = 27 — o model `UUsr` não está neste build
+- `RK-d3ee3f017bf5` Exit: GridUSr — o model `UUsr` não está neste build
+- `RK-632d2da97529` Exit: EditSenha — o model `UUsr` não está neste build
+- `RK-c2464203fcd2` Keypress: Form — o model `UUsr` não está neste build
+- `RK-6f2174ab4914` Procedure: TFUsr.FormClose — o model `UUsr` não está neste build
+- `RK-69a6019a7413` Enter: IDUSR — o model `UUsr` não está neste build
+- `RK-cc7551267fdd` Enter: NomeUsuario — o model `UUsr` não está neste build
+- `RK-c8a722a98497` Enter: EditSenha — o model `UUsr` não está neste build
+- `RK-e30bc8ca143a` Exit: IDUSR — o model `UUsr` não está neste build
+- `RK-a32b0a74ed4f` Verifica preenchimento de IDUSR — o model `UUsr` não está neste build
+- `RK-e0dc8d606786` Condition: not dmd.DsBrUsr.DataSet.Locate('IDUSR', StrToInt(IDUSR), []) — o model `UUsr` não está neste build
+- `RK-e36c81b66e5e` Exit: NomeUsuario — o model `UUsr` não está neste build
+- `RK-99e67491f020` Verifica preenchimento de NomeUsuario — o model `UUsr` não está neste build
+- `RK-6ebda24b45df` Condition: not dmd.DsBrUsr.DataSet.Locate('NOMEUSR', Trim(NomeUsuario), []) — o model `UUsr` não está neste build
+- `RK-7e3556f606fc` Procedure: TFGAtos.QRLabel6Print — o model `UGAtos` não está neste build
+- `RK-a1c683846124` Procedure: TFGAtos.QRLabel5Print — o model `UGAtos` não está neste build
+- `RK-a213b309b6e6` Procedure: TFEmiteGuiaSaida.QRLabel13Print — o model `UEmiteGuiaSaida` não está neste build
+- `RK-b5145ebbf3bc`, `RK-964eaf31e182` Condition: not Qry.eof — o model `UEmiteGuiaSaida` não está neste build
+- `RK-72009972e642` Condition: (dmd.iddosetor = '02') OR (mudaport) — o model `UEmiteGuiaSaida` não está neste build
+- `RK-0e51fb673792` Procedure: TFEmiteGuiaSaida.Qr1BeforePrint — o model `UEmiteGuiaSaida` não está neste build
+- `RK-9f47a1010aa3`, `RK-26a7484b5f29` Condition: mudaport — o model `UEmiteGuiaSaida` não está neste build
+- `RK-93985357803b` Procedure: TFEmiteGuiaSaida.QRLabel3Print — o model `UEmiteGuiaSaida` não está neste build
+- `RK-09d3d5002f6e` Procedure: TFEmiteGuiaSaida.QRLabel7Print — o model `UEmiteGuiaSaida` não está neste build
+- `RK-75399f64775d` Procedure: TFEmiteGuiaSaida.QRBand1AfterPrint — o model `UEmiteGuiaSaida` não está neste build
+- `RK-49ae9ba38756` Procedure: TFEmiteGuiaSaida.QRLabel5Print — o model `UEmiteGuiaSaida` não está neste build
+- `RK-a07da8a66ae0` Procedure: TFEmiteGuiaSaida.QRLabel59Print — o model `UEmiteGuiaSaida` não está neste build
+- `RK-de32ae29ffb7` Verifica preenchimento de fmudaportador.obs — o model `UEmiteGuiaSaida` não está neste build
+- `RK-0f3fc64972bb` Procedure: TFEmiteGuiaSaida.QRLabel4Print — o model `UEmiteGuiaSaida` não está neste build
+- `RK-c4f2c61dca53` Condition: IDDOSETOR = '00' — o model `UEmiteGuiaSaida` não está neste build
+- `RK-c5677e6a694a` Condition: IDDOSETOR = '02' — o model `UEmiteGuiaSaida` não está neste build
+- `RK-d674d646579e` Condition: IDDOSETOR = '05' — o model `UEmiteGuiaSaida` não está neste build
+- `RK-d2d8790a7734` Condition: IDDOSETOR = '07' — o model `UEmiteGuiaSaida` não está neste build
+- `RK-7b47b91955fb` Condition: IDDOSETOR = '08' — o model `UEmiteGuiaSaida` não está neste build
+- `RK-dfb74694b42a` Procedure: TFRelEstatisticoAssuntos.QRLabel16Print — o model `URelEstatisticoAssuntos` não está neste build
+- `RK-273ff8c73e9f` Procedure: TFRelEstatisticoAssuntos.QRLabel1Print — o model `URelEstatisticoAssuntos` não está neste build
+- `RK-02c5f3436996` Procedure: TFRelProcPorSetorDestino.QRLabel1Print — o model `URelProcPorSetorDestino` não está neste build
+- `RK-db3265792c57` Exit: EditPortador — o model `UPortInicial` não está neste build
+- `RK-990c214d0434` Aplica-se quando o registro está em DSEdit — o model `UPortInicial` não está neste build
+- `RK-e4c195da190e` Condition: Q.recordcount = 0 — o model `UPortInicial` não está neste build
+- `RK-b1f7ebd30a4e` Procedure: TFPortInicial.BtHelpPortadorClick — o model `UPortInicial` não está neste build
+- `RK-febff21a259f` Condition: FHelp.AtivaHelp(Dmd.DsBrPortador) — o model `UPortInicial` não está neste build
+- `RK-e16ce4e1e199` Procedure: TFPortInicial.FormShow — o model `UPortInicial` não está neste build
+- `RK-d4626fbe0cdf` Keypress: Form — o model `UPortInicial` não está neste build
+- `RK-347a3de4398f` Procedure: TFPortInicial.BtCancelarClick — o model `UPortInicial` não está neste build
+- `RK-789ac852f163` Procedure: TFPortInicial.FormHide — o model `UPortInicial` não está neste build
+- `RK-92c98548b63d` Procedure: TFPortInicial.BtGravarClick — o model `UPortInicial` não está neste build
+- `RK-3db44ed67a34` Procedure: TFEtq89x23.ImprimeEtq — o model `UEtq89x23` não está neste build
+- `RK-3ef4417fb62e` Condition: Gravadas > 0 — o model `UEtq89x23` não está neste build
+- `RK-177a03909862` Condition: (mrYes = MessageDlg('Deseja imprimir (saída) em porta PARALELA?', mtConfirmation, [mbYes, mbNo], 0)) — o model `UEtq89x23` não está neste build
+- `RK-db7ed0f99ade` Procedure: TFEtq89x23.GravaEtq — o model `UEtq89x23` não está neste build
+- `RK-20c4b3824330` Condition: CancelaImpressao — o model `UEtq89x23` não está neste build
+- `RK-8d1a99aab04e` Condition: MessageDlg('Deseja Cancelar a Impressão ?', MtConfirmation, [MbYes, MbNo], 1) = Mryes — o model `UEtq89x23` não está neste build
+- `RK-429dc704f5cd` Condition: Not (CancelaImpressao) — o model `UEtq89x23` não está neste build
+- `RK-5f6abcf80afa` Condition: Gravadas >= 2 — o model `UEtq89x23` não está neste build
+- `RK-8305a8993692` Procedure: TFEtq89x23.TerminaEtq — o model `UEtq89x23` não está neste build
+- `RK-5f2b41400ae3` Condition: Gravadas >= 0 — o model `UEtq89x23` não está neste build
+- `RK-506d67fe57ab` Procedure: TFEtq89x23.BtCancelaClick — o model `UEtq89x23` não está neste build
+- `RK-32cbecba4ac1` Procedure: TFEtq89x23.FormShow — o model `UEtq89x23` não está neste build
+- `RK-3f06b7a992b9` Procedure: TFMovProcessos2.TrocaPaginas — o model `UMovProcessos2` não está neste build
+- `RK-b59be4e4c633`, `RK-95fb39373191`, `RK-57421f24cc18` Condition: Param — o model `UMovProcessos2` não está neste build
+- `RK-ba308897d5fe`, `RK-7eaeb3f03ef4` Condition: (TipoOp <> 'CONSULTA') — o model `UMovProcessos2` não está neste build
+- `RK-1a8f8b16883d` Condition: TipoOp = 'SAIDA' — o model `UMovProcessos2` não está neste build
+- `RK-a19c9ac0995e` EXPED — o model `UMovProcessos2` não está neste build
+- `RK-c027ea15ad0e` Condition: (dmd.codigousuario = 5146) or (dmd.codigousuario = 5051) or (dmd.codigousuario = 1) — o model `UMovProcessos2` não está neste build
+- `RK-9fb59e1a0494` Procedure: TFMovProcessos2.FormHide — o model `UMovProcessos2` não está neste build
+- `RK-9aaf3a415179`, `RK-79beadd1e510`, `RK-bc62962ce168`, `RK-351ae5074cee` Condition: Dmd.DBProc.InTransaction — o model `UMovProcessos2` não está neste build
+- `RK-a9d674f54203` Keypress: Form — o model `UMovProcessos2` não está neste build
+- `RK-84bd49f17b9f` Condition: tipoop <> 'CONSULTA' — o model `UMovProcessos2` não está neste build
+- `RK-9ce2fa9fb7f8` Procedure: TFMovProcessos2.BtAbandonaClick — o model `UMovProcessos2` não está neste build
+- `RK-d2d62e078071` Condition: Pg1.TabVisible — o model `UMovProcessos2` não está neste build
+- `RK-4e460b4effec`, `RK-d52ee010d16d` Aplica-se quando o registro está em [Dsedit, DsInsert] — o model `UMovProcessos2` não está neste build
+- `RK-24089f5423b4` Aplica-se quando o registro está em [Dsedit, DsInsert] — o model `UMovProcessos2` não está neste build
+- `RK-821041e318f5` Condition: tipoop <> 'CONSULTA' — o model `UMovProcessos2` não está neste build
+- `RK-a8efc52016de` Condition: State in [Dsinsert, DsEdit] — o model `UMovProcessos2` não está neste build
+- `RK-e710009ed50c`, `RK-984359070f99` Verifica se Q retornou registro — o model `UMovProcessos2` não está neste build
+- `RK-65d9a61705ed` Condition: Q.recordcount = 1 — o model `UMovProcessos2` não está neste build
+- `RK-0c74c0553357` Condition: templaca — o model `UMovProcessos2` não está neste build
+- `RK-fbd4d51a5c91` Aplica-se quando o registro está em [DsEdit, Dsinsert] — o model `UMovProcessos2` não está neste build
+- `RK-bf23598aeef5`, `RK-248558238d4f` Aplica-se quando o registro está em [dsinsert, dsedit] — o model `UMovProcessos2` não está neste build
+- `RK-0bccbd0c07d3` Condition: Sn('Confirma Gravação ?') — o model `UMovProcessos2` não está neste build
+- `RK-6f9c6760a458` Condition: (TipoOp = 'SAIDA') and (dmd.QEdProcesso.fieldbyname('STATUSTRANSF').AsString = '*') — o model `UMovProcessos2` não está neste build
+- `RK-1dd98c01ca98`, `RK-40b534edde64` Aplica-se quando o registro está em [dsedit] — o model `UMovProcessos2` não está neste build
+- `RK-dbc9b8c53a78` Aplica-se quando o registro está em [dsedit, Dsinsert] — o model `UMovProcessos2` não está neste build
+- `RK-fbaf3125b30c` Keydown: Form — o model `UMovProcessos2` não está neste build
+- `RK-574ec0fb617b` Aplica-se quando o registro está em [DsInsert, DSEdit] — o model `UMovProcessos2` não está neste build
+- `RK-8d71658fd240` Condition: FHelp.AtivaHelp(Dmd.DsBrAto) — o model `UMovProcessos2` não está neste build
+- `RK-f79a3cd71218` Verifica preenchimento de campo do tipo TdbEdit — o model `UMovProcessos2` não está neste build
+- `RK-006d84a8a4b2` Verifica se Q retornou registro — o model `UMovProcessos2` não está neste build
+- `RK-13bc9b990b64` Procedure: TFMovProcessos2.BtMostraTransfClick — o model `UMovProcessos2` não está neste build
+- `RK-1eb31ffe88fb` Aplica-se quando o registro está em [DsInsert, DSEdit] — o model `UMovProcessos2` não está neste build
+- `RK-ccb00573ae1e` Condition: FHelp.AtivaHelp(Dmd.DsBrSetor) — o model `UMovProcessos2` não está neste build
+- `RK-a68f78562d40` Aplica-se quando o registro está em [DsInsert, DsEdit] — o model `UMovProcessos2` não está neste build
+- `RK-e02825f52f18` Procedure: TFMovProcessos2.BtImprimeAnaliseClick — o model `UMovProcessos2` não está neste build
+- `RK-96587af40077` Procedure: TFMovProcessos2.BtTodasAnalisesClick — o model `UMovProcessos2` não está neste build
+- `RK-1ffc3ca043d8` Procedure: TFCadAssunto.TrocaPaginas — o model `UCadAssunto` não está neste build
+- `RK-e4aebc57c943` Condition: Pag = Pg0 — o model `UCadAssunto` não está neste build
+- `RK-1c5824683335` Condition: EInclusao — o model `UCadAssunto` não está neste build
+- `RK-893ca25f160d` Keypress: Form — o model `UCadAssunto` não está neste build
+- `RK-0492fdcf999e` Condition: (Pages.ActivePage <> Pg0) — o model `UCadAssunto` não está neste build
+- `RK-c8965f048e86` Procedure: TFCadAssunto.BtFecharClick — o model `UCadAssunto` não está neste build
+- `RK-d6f39d5a7abd` Procedure: TFCadAssunto.FormShow — o model `UCadAssunto` não está neste build
+- `RK-ca7968c5fb37` Procedure: TFCadAssunto.FormHide — o model `UCadAssunto` não está neste build
+- `RK-1b922a07c58e` Procedure: TFCadAssunto.BtIncluirClick — o model `UCadAssunto` não está neste build
+- `RK-92103ee83568` Change: EditCodigo — o model `UCadAssunto` não está neste build
+- `RK-f7b6a6fcc07e` Procedure: TFCadAssunto.BtGravarClick — o model `UCadAssunto` não está neste build
+- `RK-56b95df18e89` Procedure: TFCadAssunto.BtCancelarClick — o model `UCadAssunto` não está neste build
+- `RK-1d2cf69ebd27` Procedure: TFCadAssunto.BtAlterarClick — o model `UCadAssunto` não está neste build
+- `RK-2a6e9f8fa8db` Procedure: TFCadAssunto.BtExcluirClick — o model `UCadAssunto` não está neste build
+- `RK-79659318e008` Condition: Sn('Confirma Exclusão ?') — o model `UCadAssunto` não está neste build
+- `RK-2174c9ce58ba` Procedure: TFCadAssunto.BtPesquisasClick — o model `UCadAssunto` não está neste build
+- `RK-c5c8732ea2f4` Verifica preenchimento de straux — o model `UCadAssunto` não está neste build
+- `RK-f72cf43b300e` Condition: IsEmpty — o model `UCadAssunto` não está neste build
+- `RK-7341ce03e041` Procedure: TFCadAssunto.BtDesfazClick — o model `UCadAssunto` não está neste build
+- `RK-779f18256870` Exit: EditCodigo — o model `UCadAssunto` não está neste build
+- `RK-9b4587be6f99` Aplica-se quando o registro está em [dsinsert, dsedit] — o model `UCadAssunto` não está neste build
+- `RK-80ae1cf2d62b` Verifica preenchimento de campo do tipo TDbEdit — o model `UCadAssunto` não está neste build
+- `RK-029a53a497a1` Procedure: TFRelEstatisticoAtos.QRLabel16Print — o model `URelEstatisticoAtos` não está neste build
+- `RK-1e547508d66b` Procedure: TFRelEstatisticoAtos.QRLabel1Print — o model `URelEstatisticoAtos` não está neste build
+- `RK-4cca1e68a46d` Procedure: TFMovProcessos.VoltaAoAtivo — o model `UMovProcessos` não está neste build
+- `RK-cb274adfbb67` Procedure: TFMovProcessos.TrataHistorico — o model `UMovProcessos` não está neste build
+- `RK-949dcc4e588b` Condition: (dmd.iddosetor = '05') or (dmd.iddosetor = '01') — o model `UMovProcessos` não está neste build
+- `RK-a4bb0141277c` Verifica se dmd.QBrProcesso retornou registro — o model `UMovProcessos` não está neste build
+- `RK-e83566f26547` Procedure: TFMovProcessos.TrocaPaginas — o model `UMovProcessos` não está neste build
+- `RK-4adf7042f5f6` Condition: Pag = Pg0 — o model `UMovProcessos` não está neste build
+- `RK-a045aea0db41` Procedure: TFMovProcessos.HabCab — o model `UMovProcessos` não está neste build
+- `RK-a45ad2337503`, `RK-6616d5d91f47` Condition: Param — o model `UMovProcessos` não está neste build
+- `RK-b84bd79e9698` Procedure: TFMovProcessos.FormShow — o model `UMovProcessos` não está neste build
+- `RK-251cf4c10deb` Procedure: TFMovProcessos.FormHide — o model `UMovProcessos` não está neste build
+- `RK-1d51c1a8939f`, `RK-3d8a5c02270a`, `RK-54789843a2f2`, `RK-c38e110de571`, `RK-ec19416a6bd1`, `RK-56b7ebf8cd05`, `RK-26112eb0213a`, `RK-a4f710cc3326`, `RK-6b0976b6f2c0`, `RK-975c5a0271c8`, `RK-d3312d221f4b`, `RK-a57e88b27ad1`, `RK-ee6facbe67a1`, `RK-3a5b2df7dc8a` Condition: dmd.Historico — o model `UMovProcessos` não está neste build
+- `RK-258911507bc0` Keypress: Form — o model `UMovProcessos` não está neste build
+- `RK-8549e783e820` Condition: Pg0.TabVisible — o model `UMovProcessos` não está neste build
+- `RK-391f12c8ca27` Procedure: TFMovProcessos.BtAbandonaClick — o model `UMovProcessos` não está neste build
+- `RK-abf9063bc239` Procedure: TFMovProcessos.UltimoCampoDoDetalhe — o model `UMovProcessos` não está neste build
+- `RK-fa78615ab819` Procedure: TFMovProcessos.UltimoCampoDoCabecalho — o model `UMovProcessos` não está neste build
+- `RK-d8c63fac2fe2` Procedure: TFMovProcessos.BtHelpSetorClick — o model `UMovProcessos` não está neste build
+- `RK-12e998646971` Exit: EditSetorOrigem — o model `UMovProcessos` não está neste build
+- `RK-562d504c03fb` Procedure: TFMovProcessos.BtHelpAssuntoClick — o model `UMovProcessos` não está neste build
+- `RK-bb447fb9a683` Exit: EditIDAssunto — o model `UMovProcessos` não está neste build
+- `RK-5c672c4c67a9` Procedure: TFMovProcessos.QuantidadeEPrecoVazio — o model `UMovProcessos` não está neste build
+- `RK-ad92b1ea6c68` Procedure: TFMovProcessos.BtConfirmaClick — o model `UMovProcessos` não está neste build
+- `RK-2448a9551e24` Keydown: Form — o model `UMovProcessos` não está neste build
+- `RK-a6b6005da255` Procedure: TFMovProcessos.BtExcluirClick — o model `UMovProcessos` não está neste build
+- `RK-c9a780d7f3f2`, `RK-4525c266aefc` Condition: SN('Confirma Exclusão ?') — o model `UMovProcessos` não está neste build
+- `RK-9232dad524e1` Procedure: TFMovProcessos.BtPesquisaClick — o model `UMovProcessos` não está neste build
+- `RK-57fe385b2a62` Procedure: TFMovProcessos.BtDesfazPesquisaClick — o model `UMovProcessos` não está neste build
+- `RK-959d299e14e3` Procedure: TFMovProcessos.Fornecedor1Click — o model `UMovProcessos` não está neste build
+- `RK-0cfdaef042f4`, `RK-881ebc7e7118` Condition: FHelp.AtivaHelp(DsBrSetor) — o model `UMovProcessos` não está neste build
+- `RK-3960fb580802`, `RK-761419208f2f`, `RK-1b9f6dcdf559`, `RK-fd4d49e335b4`, `RK-dcd4eaaacf4a`, `RK-d93818b5eef0`, `RK-7ba95a58c21e`, `RK-2450dd24064a`, `RK-42a600513378`, `RK-01f23a0b12f9`, `RK-63d637b79719`, `RK-f82d0bbc14b2`, `RK-d3b2033f56af` Condition: IsEmpty — o model `UMovProcessos` não está neste build
+- `RK-dde400308f49`, `RK-7523b31a3ae0`, `RK-b3af3c1b1964`, `RK-c7fc600b7231`, `RK-7ab33be4ee01`, `RK-0f6772024edd`, `RK-121321eb7be2`, `RK-d3c18de83c68`, `RK-33c228662945`, `RK-7892d313d713`, `RK-15df5b377153`, `RK-c89f45bc682d`, `RK-16dbe0c780a2` Condition: not altera — o model `UMovProcessos` não está neste build
+- `RK-c7dba8f7a780` Procedure: TFMovProcessos.BtImprimePedidoClick — o model `UMovProcessos` não está neste build
+- `RK-1fd4c507f4f8` Procedure: TFMovProcessos.BtExcluirITEMClick — o model `UMovProcessos` não está neste build
+- `RK-b990cb9863b0` Procedure: TFMovProcessos.NmerodeControle1Click — o model `UMovProcessos` não está neste build
+- `RK-a0ae975b94e4` Condition: InputQuery('Pesquisa por Numero de Controle', 'Numero :', Str) — o model `UMovProcessos` não está neste build
+- `RK-dc524ad08786` Condition: altera — o model `UMovProcessos` não está neste build
+- `RK-eaae651db30b` Procedure: TFMovProcessos.Nmero1Click — o model `UMovProcessos` não está neste build
+- `RK-0c7724f2fb77` Procedure: TFMovProcessos.NmeroguiaEntrada1Click — o model `UMovProcessos` não está neste build
+- `RK-4755d0732ccb` Condition: InputQuery('Pesquisa por Numero de Guia de Entrada', 'Numero :', Str) — o model `UMovProcessos` não está neste build
+- `RK-51e57bd07309` Procedure: TFMovProcessos.N2Click — o model `UMovProcessos` não está neste build
+- `RK-c50403e293aa` Condition: InputQuery('Pesquisa por Numero de Guia de Saida', 'Numero :', Str) — o model `UMovProcessos` não está neste build
+- `RK-9b6bc275a37c` Procedure: TFMovProcessos.Placa1Click — o model `UMovProcessos` não está neste build
+- `RK-529197611380` Condition: InputQuery('Pesquisa por PLACA', 'Placa :', Str) — o model `UMovProcessos` não está neste build
+- `RK-be5f161436a8` Procedure: TFMovProcessos.Chassi1Click — o model `UMovProcessos` não está neste build
+- `RK-6eeb78954da7` Condition: InputQuery('Pesquisa por CHASSI', 'Chassi :', Str) — o model `UMovProcessos` não está neste build
+- `RK-ce9f58e183c9` Procedure: TFMovProcessos.Renavam1Click — o model `UMovProcessos` não está neste build
+- `RK-464312885959` Condition: InputQuery('Pesquisa por RENAVAM', 'Renavam:', Str) — o model `UMovProcessos` não está neste build
+- `RK-d07e6f207abe` Procedure: TFMovProcessos.BtConsultaClick — o model `UMovProcessos` não está neste build
+- `RK-e5997ac66e07` Procedure: TFMovProcessos.Analista1Click — o model `UMovProcessos` não está neste build
+- `RK-ac1b8dfebad3` Condition: FHelp.AtivaHelp(DsBrPortador) — o model `UMovProcessos` não está neste build
+- `RK-ba28f4f51949` Verifica se Qx retornou registro — o model `UMovProcessos` não está neste build
+- `RK-da8a26cfa118` Procedure: TFMovProcessos.BtDespachoClick — o model `UMovProcessos` não está neste build
+- `RK-8c22dd268c4b` Function: Converte — o model `UMovProcessos` não está neste build
+- `RK-b6f0f3877860` Condition: proc[i] = '/' — o model `UMovProcessos` não está neste build
+- `RK-5e523898d3f1`, `RK-fcb2f7f5dcf7`, `RK-29713e62df67` Condition: FileExists(arqstr) — o model `UMovProcessos` não está neste build
+- `RK-ea6f7d1fa601` Procedure: TFMovProcessos.Interessado1Click — o model `UMovProcessos` não está neste build
+- `RK-c21082071b46` Condition: InputQuery('Pesquisa por REQUERENTE', 'Requerente :', Str) — o model `UMovProcessos` não está neste build
+- `RK-e796a98a7281` Procedure: TFMovProcessos.Assunto1Click — o model `UMovProcessos` não está neste build
+- `RK-75c29c847ffb` Condition: FHelp.AtivaHelp(DsBrAssunto) — o model `UMovProcessos` não está neste build
+- `RK-7a2155833796` Procedure: TFMovProcessos.SetorDestino1Click — o model `UMovProcessos` não está neste build
+- `RK-7b71a6bba7a3` Procedure: TFMovProcessos.TipodeProcesso1Click — o model `UMovProcessos` não está neste build
+- `RK-fdd0ccecd22d` Procedure: TFMovProcessos.FormCreate — o model `UMovProcessos` não está neste build
+- `RK-1adc14c3074f` Procedure: TFMovProcessos.DBNavigator2Click — o model `UMovProcessos` não está neste build
+- `RK-4dceec6b27bb` Condition: (Button = nbInsert) — o model `UMovProcessos` não está neste build
+- `RK-fce5347ae6ee` Procedure: TFMovProcessos.DBNavigator1Click — o model `UMovProcessos` não está neste build
+- `RK-7be67ee1091d` Procedure: TFMovProcessos.bbtImprimeEtiquetaClick — o model `UMovProcessos` não está neste build
+- `RK-c195923a712d` Condition: FEtqProcesso.Q1.recordcount > 0 — o model `UMovProcessos` não está neste build
+- `RK-352e3bc55e51` Procedure: TFMovProcessos.bbtSairClick — o model `UMovProcessos` não está neste build
+- `RK-e77d14b13fef` Condition: TamamanhoDoArrayEtiqueta > 0 — o model `UMovProcessos` não está neste build
+- `RK-ef626bb3c0bb` Condition: MessageDlg('Há etiquetas para serem impressas, deseja sair assim mesmo?', mtError, mbOKCancel, 0) = mrOK — o model `UMovProcessos` não está neste build
+- `RK-568a7527185c` Change: EditIdProcesso — o model `UMovProcessos` não está neste build
+- `RK-cc3aaa95745c`, `RK-e369fd8f6094` Condition: Assigned(Sender) — o model `UMovProcessos` não está neste build
+- `RK-593447945417`, `RK-c8168dd0afc1` Condition: (Sender is TDBEdit) — o model `UMovProcessos` não está neste build
+- `RK-af3bdddd22dc`, `RK-79e971084ec8` Verifica preenchimento de campo do tipo TDBEdit — o model `UMovProcessos` não está neste build
+- `RK-79dc1750f2fd` Verifica preenchimento de DescricaoSetor — o model `UMovProcessos` não está neste build
+- `RK-7092b4b44535` Verifica preenchimento de DescricaoAssunto — o model `UMovProcessos` não está neste build
+- `RK-dd374bd1f458` Procedure: TfTESTE.Button2Click — o model `UTeste` não está neste build
+- `RK-9695943f5f8a` Procedure: TfTESTE.Button1Click — o model `UTeste` não está neste build
+- `RK-a34df12d24db` vou comitar — o model `UTeste` não está neste build
+- `RK-7525bf7f9bec` acabou — o model `UTeste` não está neste build
+- `RK-4e1c2e7aeb51` Procedure: TFRelAssunto.QRLabel1Print — o model `URelAssunto` não está neste build
+- `RK-0322683c3edd` Keypress: Form — o model `UMostraMovUsr` não está neste build
+- `RK-0a06b46eb72c` Procedure: TFProtocolo.BtnConfirmaClick — o model `UProtocolo` não está neste build
+- `RK-3eb29b116509` Condition: sn('Confirma Dados?') — o model `UProtocolo` não está neste build
+- `RK-3379b0910c9f` Condition: recordcount > 0 — o model `UProtocolo` não está neste build
+- `RK-423ca5e2e967`, `RK-54641ad9805a` Condition: fmain.incvistoria — o model `UProtocolo` não está neste build
+- `RK-1c3da95978c9` Procedure: TFProtocolo.BtnSairClick — o model `UProtocolo` não está neste build
+- `RK-ac1541e6d195` Keypress: Form — o model `UProtocolo` não está neste build
+- `RK-3b9b08589087` Procedure: TFProtocolo.FormHide — o model `UProtocolo` não está neste build
+- `RK-84bfeaf8ac64` Condition: not fmain.chameiprot — o model `UProtocolo` não está neste build
+- `RK-7873902d0bb3` Verifica preenchimento de Protocolo — o model `UProtocolo` não está neste build
+- `RK-ca4c5e253bd0` Favor preencher o campo Nº do Protocolo!!! — o model `UProtocolo` não está neste build
+- `RK-b7add84a3f5a` Verifica se Q retornou registro — o model `UProtocolo` não está neste build
+- `RK-8cb0b5ed409d` Verifica se Q1 retornou registro — o model `UProtocolo` não está neste build
+- `RK-157b1d1a3a10` Procedure: TFProtocolo.FormShow — o model `UProtocolo` não está neste build
+- `RK-d863f39d90bd` Condition: not fmain.incvistoria — o model `UProtocolo` não está neste build
+- `RK-7037133da5a1` Condition: fieldbyname('CODIGO').asstring = fmain.setoralt — o model `UProtocolo` não está neste build
+- `RK-8b95aadda852` Exit: cbsetor — o model `UProtocolo` não está neste build
+- `RK-154a0fa5ee96` Verifica preenchimento de cbsetor — o model `UProtocolo` não está neste build
+- `RK-40a340bb5871` Procedure: TFProtocolo.FormActivate — o model `UProtocolo` não está neste build
+- `RK-f02caaeef979` Procedure: TFRelAtos.QRLabel1Print — o model `URelAtos` não está neste build
+- `RK-3b7ef7c729c4` Function: PadRight — o model `UEtqProcesso2` não está neste build
+- `RK-c048e334cea5` Procedure: TFEtqProcesso2.Imprime — o model `UEtqProcesso2` não está neste build
+- `RK-11585a326e50` Procedure: TFEtqProcesso2.ImprimeEtq — o model `UEtqProcesso2` não está neste build
+- `RK-18f976af2e81` Condition: (mrYes = MessageDlg('Deseja imprimir (saída) em porta PARALELA?', mtConfirmation, [mbYes, mbNo], 0)) — o model `UEtqProcesso2` não está neste build
+- `RK-884d872bd316` Condition: CancelaImpressao — o model `UEtqProcesso2` não está neste build
+- `RK-b8aaa1358f9f` Condition: MessageDlg('Deseja Cancelar a Impressão ?', MtConfirmation, [MbYes, MbNo], 1) = Mryes — o model `UEtqProcesso2` não está neste build
+- `RK-6f38592eb0c2` Condition: Not (CancelaImpressao) — o model `UEtqProcesso2` não está neste build
+- `RK-4eaba9d8b5d8` Condition: dmd.IDDOSETOR <> '00' — o model `UEtqProcesso2` não está neste build
+- `RK-f75f9e2a3344` Condition: Gravadas >= 6 — o model `UEtqProcesso2` não está neste build
+- `RK-ac94c57e593b` Procedure: TFEtqProcesso2.TerminaEtq — o model `UEtqProcesso2` não está neste build
+- `RK-d10e76c12b31` Condition: Gravadas >= 0 — o model `UEtqProcesso2` não está neste build
+- `RK-b31eed45b88b` Procedure: TFEtqProcesso2.BtCancelaClick — o model `UEtqProcesso2` não está neste build
+- `RK-2140d3a32a65` Procedure: TFEtqProcesso2.FormShow — o model `UEtqProcesso2` não está neste build
+- `RK-5bcaa4d11e63` Procedure: TForm1.Button1Click — o model `UBMTDOC` não está neste build
+- `RK-2abc1bde8c46` Procedure: Faz — o model `UBMTDOC` não está neste build
+- `RK-49afef7338e7` concluido — o model `UBMTDOC` não está neste build
+- `RK-aed68b23dff6` Exit: EditPortador — o model `UMudaPort2` não está neste build
+- `RK-4a5119aeb561` Aplica-se quando o registro está em DSEdit — o model `UMudaPort2` não está neste build
+- `RK-3f1e92438b01` Condition: (editportador <> 'DST') and ((editportador <> 'NID') or (dmd.codigousuario = 1) or (dmd.codigousuario = 5009) or (dmd.codigousuario = 5196) or (dmd.codigousuario = 5043) or (dmd.codigousuario = 5164)) — o model `UMudaPort2` não está neste build
+- `RK-effc2f38a0d4` Condition: Q.recordcount = 0 — o model `UMudaPort2` não está neste build
+- `RK-d7a78ca4eb1b` Condition: dmd.codigousuario = 1 — o model `UMudaPort2` não está neste build
+- `RK-3e5a21426840` Condition: (dmd.codigousuario = 1) — o model `UMudaPort2` não está neste build
+- `RK-61910fe88f4d` Condition: passou — o model `UMudaPort2` não está neste build
+- `RK-5ac748fb506e` Condition: (dmd.IDDOSETOR = '05') or (dmd.IDDOSETOR = '02') or (dmd.IDDOSETOR = '08') — o model `UMudaPort2` não está neste build
+- `RK-ebcc06080ea5` Condition: (dmd.codigousuario <> 1) and (dmd.tipoportadorusuario <> 'SVG') and (dmd.tipoportadorusuario <> 'EXP') — o model `UMudaPort2` não está neste build
+- `RK-663216505e66` Condition: (dmd.IDDOSETOR = '05') — o model `UMudaPort2` não está neste build
+- `RK-1627870f4078` Condition: (tipoport = 'TMP') or (tipoport = 'EXT') — o model `UMudaPort2` não está neste build
+- `RK-0cf8c80d0cb1` Condition: (editportador = dmd.port1dst) or (editportador = dmd.port2dst) or (editportador = dmd.port3dst) or (editportador = dmd.port4dst) or (editportador = dmd.port5dst) or (editportador = dmd.port6dst) — o model `UMudaPort2` não está neste build
+- `RK-a2c0ff37b938` Procedure: TFMudaPort2.BtHelpPortadorClick — o model `UMudaPort2` não está neste build
+- `RK-0647c7d3e0c6` Condition: FHelp.AtivaHelp(Dmd.DsBrPortador) — o model `UMudaPort2` não está neste build
+- `RK-6486c9b437fd` Condition: FMAIN.ExisteProcesso(editcodigo) — o model `UMudaPort2` não está neste build
+- `RK-75a247db50e4` Condition: dmd.tipoportadorusuario <> 'SVG' — o model `UMudaPort2` não está neste build
+- `RK-2ee54c83a779` Keypress: Form — o model `UMudaPort2` não está neste build
+- `RK-d2f21b95a0f5` Procedure: TFMudaPort2.BtCancelarClick — o model `UMudaPort2` não está neste build
+- `RK-3c17e371245d`, `RK-d36d80abed3c` Condition: Dmd.DBProc.InTransaction — o model `UMudaPort2` não está neste build
+- `RK-b1cc3c7a041b` Procedure: TFMudaPort2.FormHide — o model `UMudaPort2` não está neste build
+- `RK-8556f18e6779` Condition: (Fmain.Confirmarec) and (tipoport <> 'TMP') — o model `UMudaPort2` não está neste build
+- `RK-47cc4a777ec7` Condition: Fmain.Confirmarec and (tipoport <> 'TMP') — o model `UMudaPort2` não está neste build
+- `RK-f4ed6ad71738` Procedure: TFMudaPort2.BtPesquisaProcClick — o model `UMudaPort2` não está neste build
+- `RK-d36b62e5e26f` Procedure: TFRelLaudoFora.l4Print — o model `URelLaudoFora` não está neste build
+- `RK-b41ebe57d033` Function: TFSenha.ConfirmaSenha — o model `USenha` não está neste build
+- `RK-d178d29352c1` Condition: dmd.CodigoUsuario > 1 — o model `USenha` não está neste build
+- `RK-0dc80d8a4376` Verifica se Q retornou registro — o model `USenha` não está neste build
+- `RK-9c909edaf655` Condition: not result — o model `USenha` não está neste build
+- `RK-e26bdb98cda1` Function: TFSenha.PedeSenha — o model `USenha` não está neste build
+- `RK-c1b17c158b5a` Enter: EditSenha — o model `USenha` não está neste build
+- `RK-1cbfaec8fd93` Procedure: TFSenha.FormShow — o model `USenha` não está neste build
+- `RK-948f08d72f98` Keypress: Form — o model `USenha` não está neste build
+- `RK-4e1bd99e0abc` Procedure: TFSenha.BtConfirmaClick — o model `USenha` não está neste build
+- `RK-a1ef8eb8867a` Condition: (Criptografa(EditSenha) = Senha_Parametro) — o model `USenha` não está neste build
+- `RK-3a0b847d8d99` Keypress: Form — o model `UMostraMovAnalise` não está neste build
+- `RK-c1c4d74540ea` Procedure: TFMostraMovAnalise.BtCancelarClick — o model `UMostraMovAnalise` não está neste build
+- `RK-7f7d6b9d5b96` Procedure: TFMostraMovAnalise.BtGravarClick — o model `UMostraMovAnalise` não está neste build
+- `RK-001e64037cdb` Condition: Q1.fieldbyname('IDUSR').AsInteger = dmd.codigousuario — o model `UMostraMovAnalise` não está neste build
+- `RK-d062e16c139c` Condition: Q1.Eof — o model `UMostraMovAnalise` não está neste build
+- `RK-11cce64e584c` Gravação bem sucedida! — o model `UMostraMovAnalise` não está neste build
+- `RK-45df8ae2f7dd` Aconteceu um erro na gravação da alteração! — o model `UMostraMovAnalise` não está neste build
+- `RK-cc764cc546c2` Somente o usuário que fez a última análise pode alterá-la — o model `UMostraMovAnalise` não está neste build
+- `RK-4aeda381977e` Procedure: TFMostraMovAnalise.BtImprimeAnaliseClick — o model `UMostraMovAnalise` não está neste build
+- `RK-a487bdb440af` Procedure: TFMostraMovAnalise.Q1AfterScroll — o model `UMostraMovAnalise` não está neste build
+- `RK-070e53d6e9c2` Procedure: TFMostraMovAnalise.ckbxPublicadoWebMouseDown — o model `UMostraMovAnalise` não está neste build
+- `RK-5b94d647419f` Condition: ckbxPublicadoWeb.Checked — o model `UMostraMovAnalise` não está neste build
+- `RK-f492c0f011e3` Condition: Q1.Locate('IDPROCESSO;IDUSR;DATAMOD;HORAMOD', VarArrayOf([IDPROCESSO, IDUSR, DATAMOD, HORAMOD]), []) — o model `UMostraMovAnalise` não está neste build
+- `RK-a97f121710c0` Procedure: TFMostraMovAnalise.FormShow — o model `UMostraMovAnalise` não está neste build
+- `RK-775bdf242f5c` Condition: (UDMD.dmd.IDDOSETOR <> '06') — o model `UMostraMovAnalise` não está neste build
+- `RK-f6a952f0b93a` Procedure: TFMostraMovAnalise.FormClose — o model `UMostraMovAnalise` não está neste build
+- `RK-2a83c80148b3` Procedure: TFMostraMovAnalise.BtAlterarClick — o model `UMostraMovAnalise` não está neste build
+- `RK-7ba79b5803a6` Procedure: TFRelProcSemTransf.QRLabel14Print — o model `URelProcSemTransf` não está neste build
+- `RK-a4e95992881d` Procedure: TFRelProcSemTransf.QRLabel3Print — o model `URelProcSemTransf` não está neste build
+- `RK-61e10b754be0` Procedure: TFRelProcSemTransf.QRLabel1Print — o model `URelProcSemTransf` não está neste build
+- `RK-90dfb7bb24c3` Procedure: Tdmd.MudaBanco — o model `UDmd` não está neste build
+- `RK-18aa651c6828` Condition: QualBanco = 'ATIVO' — o model `UDmd` não está neste build
+- `RK-461c2735a4f2` Procedure: Tdmd.CapturaINI — o model `UDmd` não está neste build
+- `RK-86b395e408de` Condition: IDDOSETOR = '00' — o model `UDmd` não está neste build
+- `RK-31778cc82b80`, `RK-cb4c53c92a6e`, `RK-8dd323b73267` Condition: IDDOSETOR = '02' — o model `UDmd` não está neste build
+- `RK-ef5aeb389722` Condition: IDDOSETOR = '05' — o model `UDmd` não está neste build
+- `RK-8fae6c1edc93` Procedure: Tdmd.DmdCreate — o model `UDmd` não está neste build
+- `RK-12446832e2af` Procedure: Tdmd.QEdUsrBeforePost — o model `UDmd` não está neste build
+- `RK-c7bc2941fe6e` Condition: fcadusr.mexinasenha — o model `UDmd` não está neste build
+- `RK-daaef95156f6` Function: Tdmd.MostraOcultos — o model `UDmd` não está neste build
+- `RK-0bfe0457fb47` Procedure: Tdmd.PassaOcultoToQuery — o model `UDmd` não está neste build
+- `RK-c8abaccef44b` Condition: Not (DbProc.inTransaction) — o model `UDmd` não está neste build
+- `RK-f6b49a88ab98` Verifica se Qry retornou registro — o model `UDmd` não está neste build
+- `RK-9243dcb3f18e`, `RK-6698dcbaa70e` Condition: AbrirTrans — o model `UDmd` não está neste build
+- `RK-fe0c21c225b7`, `RK-5c5c146a5e6f` Condition: aux <= 0 — o model `UDmd` não está neste build
+- `RK-b1d5f9221347`, `RK-8090f1f53ef2` Verifica se Qry retornou registro — o model `UDmd` não está neste build
+- `RK-abab0c7532ea` Change: QEdProcessoIDASSUNTO — o model `UDmd` não está neste build
+- `RK-71bf3aa3f600` Change: QEdProcessoSETORORIGEM — o model `UDmd` não está neste build
+- `RK-7f6038e06c5c` Change: QEdProcessoSETORDESTINO — o model `UDmd` não está neste build
+- `RK-f4601608b73a` Change: QEdUsrIDPORTADOR — o model `UDmd` não está neste build
+- `RK-0fc5bc0632b1` Change: QEdUsrIDUSR — o model `UDmd` não está neste build
+- `RK-b1ae2bb6cf17` Change: QEdAssuntoIDASSUNTO — o model `UDmd` não está neste build
+- `RK-db7d6076a1e6` Change: QEdPortadorIDPORTADOR — o model `UDmd` não está neste build
+- `RK-81e917ee04d0` Change: QEdSetorIdSetor — o model `UDmd` não está neste build
+- `RK-1b33b57fa792` Change: QEdAcessoIDUSR — o model `UDmd` não está neste build
+- `RK-b844b5a11419` Change: QEdAcessoIDMODULO — o model `UDmd` não está neste build
+- `RK-32a03de28a26`, `RK-2ef647365b49` Condition: Not Sender.IsNull — o model `UDmd` não está neste build
+- `RK-45a606a981bb` Condition: Q.fields[0].asinteger > 0 — o model `UDmd` não está neste build
+- `RK-63e4d5381f79` Procedure: Tdmd.QEdDoctosBeforePost — o model `UDmd` não está neste build
+- `RK-959aa56d6f82` Procedure: Tdmd.QEdMovAtoAfterInsert — o model `UDmd` não está neste build
+- `RK-d8956e4ab99e` Change: QEdDoctosIDSETOR — o model `UDmd` não está neste build
+- `RK-887da8c3fe5b` Procedure: Tdmd.GravaMudanca — o model `UDmd` não está neste build
+- `RK-ce2f02ff40ee` Procedure: Tdmd.DataModuleDestroy — o model `UDmd` não está neste build
+- `RK-8dd5d1979c8a` Procedure: Tdmd.QEdMovPortadorAfterInsert — o model `UDmd` não está neste build
+- `RK-7d0e0fee0547` Procedure: Tdmd.QEdProcessoAfterScroll — o model `UDmd` não está neste build
+- `RK-b46c4e340c36` Procedure: Tdmd.QEdMovVeiculoAfterPost — o model `UDmd` não está neste build
+- `RK-6c311c1f3ebc` Procedure: TFRelEstatisticaMovPortador.QRLabel6Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-32d88e49b76e` Procedure: TFRelEstatisticaMovPortador.DetBeforePrint — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-de9cff67fa5b` Procedure: TFRelEstatisticaMovPortador.QR1BeforePrint — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-2b01b7c12f46` Procedure: TFRelEstatisticaMovPortador.QRLabel7Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-5c9fb570a2f5` Procedure: TFRelEstatisticaMovPortador.QRLabel10Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-0d426d603e96` Procedure: TFRelEstatisticaMovPortador.QRLabel11Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-a47bbf9bac8e` Procedure: TFRelEstatisticaMovPortador.FootAfterPrint — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-baefff15353b` Procedure: TFRelEstatisticaMovPortador.QRLabel9Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-16471068ad49` Procedure: TFRelEstatisticaMovPortador.QRLabel12Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-27c1b269f8b4` Procedure: TFRelEstatisticaMovPortador.QRLabel16Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-6ac8616d7f0c` Procedure: TFRelEstatisticaMovPortador.QRLabel18Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-00e1cec0a5fd` Procedure: TFRelEstatisticaMovPortador.QRLabel19Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-3b2aad293cb6` Procedure: TFRelEstatisticaMovPortador.QRLabel1Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-b25b608f3c59` Procedure: TFRelEstatisticaMovPortador.QRLabel21Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-ddde5a321ebc` Procedure: TFRelEstatisticaMovPortador.QRLabel22Print — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-5755cdc2ac5b` Procedure: TFRelEstatisticaMovPortador.FootBeforePrint — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-6a192c0c334b` Condition: (totpa > 0) or (totpe > 0) or (totpd > 0) or (totout > 0) — o model `URelEstatisticaMovPortador` não está neste build
+- `RK-212e8db63085` Procedure: TFRelEntradaMovPortador.QRLabel6Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-c48c81ef10b6` Procedure: TFRelEntradaMovPortador.DetBeforePrint — o model `URelEntradaMovPortador` não está neste build
+- `RK-1e007df76901` Procedure: TFRelEntradaMovPortador.QR1BeforePrint — o model `URelEntradaMovPortador` não está neste build
+- `RK-114eedc66fbe` Procedure: TFRelEntradaMovPortador.QRLabel7Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-087a5f006deb` Procedure: TFRelEntradaMovPortador.QRLabel10Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-29a7fc403ce3` Procedure: TFRelEntradaMovPortador.QRLabel11Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-6766674e7574` Procedure: TFRelEntradaMovPortador.FootAfterPrint — o model `URelEntradaMovPortador` não está neste build
+- `RK-0fb56755c1f2` Procedure: TFRelEntradaMovPortador.QRLabel9Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-dbb6746654b5` Procedure: TFRelEntradaMovPortador.QRLabel12Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-b7f9f2bf0b7c` Procedure: TFRelEntradaMovPortador.QRLabel16Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-b45ee5a43365` Procedure: TFRelEntradaMovPortador.QRLabel18Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-d320e009ef27` Procedure: TFRelEntradaMovPortador.QRLabel19Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-36487777efbb` Procedure: TFRelEntradaMovPortador.QRLabel1Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-711962d9bf7c` Procedure: TFRelEntradaMovPortador.QRLabel21Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-98b9e5caae44` Procedure: TFRelEntradaMovPortador.QRLabel22Print — o model `URelEntradaMovPortador` não está neste build
+- `RK-3876cd3d3d17` Procedure: TFRelEntradaMovPortador.FootBeforePrint — o model `URelEntradaMovPortador` não está neste build
+- `RK-a6a4ee3b0f3c` Condition: (totpa > 0) or (totpe > 0) or (totpd > 0) or (totout > 0) — o model `URelEntradaMovPortador` não está neste build
+- `RK-2ef383e298ab` Procedure: TFRelProcPorAnalista.QRLabel1Print — o model `URelProcPorAnalista` não está neste build
+- `RK-3ac93218335a` Procedure: TFAnalise.BtHelpAnaliseClick — o model `UAnalise` não está neste build
+- `RK-d9b3044a7f36` Condition: FCadAnalise.AnaliseTransf > 0 — o model `UAnalise` não está neste build
+- `RK-703cd06cfe43` Procedure: TFAnalise.FormShow — o model `UAnalise` não está neste build
+- `RK-b92144ac25f8` Condition: (UDMD.dmd.IDDOSETOR <> '06') — o model `UAnalise` não está neste build
+- `RK-ab54c12c5c88` Condition: FMAIN.ExisteProcesso(editcodigo) — o model `UAnalise` não está neste build
+- `RK-a8042d968862` Keypress: Form — o model `UAnalise` não está neste build
+- `RK-5fb631750718` Procedure: TFAnalise.BtCancelarClick — o model `UAnalise` não está neste build
+- `RK-5f7d26b2d0f3` Procedure: TFAnalise.FormHide — o model `UAnalise` não está neste build
+- `RK-a449cb222443`, `RK-7c87f39e373e` Condition: not altera — o model `UAnalise` não está neste build
+- `RK-f83e6818b883` Condition: altera — o model `UAnalise` não está neste build
+- `RK-adff4c2cbe51`, `RK-8525fcc2a997` Condition: ckbxPublicadoWeb.Checked — o model `UAnalise` não está neste build
+- `RK-ce2e1f1ead96` Condition: sn('Análise concluida, deseja imprimir ?') — o model `UAnalise` não está neste build
+- `RK-194f70aba18e` Operação Abortada, tente novamente!! — o model `UAnalise` não está neste build
+- `RK-c5d975fba09f` Condition: Dmd.DBProc.InTransaction — o model `UAnalise` não está neste build
+- `RK-2223d48fdbaa` Procedure: TFAnalise.BtPesquisaProcClick — o model `UAnalise` não está neste build
+- `RK-68daa31a517a` Procedure: TFAnalise.BtImprimeAnaliseClick — o model `UAnalise` não está neste build
+- `RK-3def0505b769` Procedure: TFAnalise.BtEtapasClick — o model `UAnalise` não está neste build
+- `RK-4eb2f978c916` Procedure: TFAnalise.ImprimeAnalise — o model `UAnalise` não está neste build
+- `RK-8b58015d3296` Condition: qual = 'PESQ' — o model `UAnalise` não está neste build
+- `RK-fb7eaa28c663` Condition: qual = 'MOVUSR' — o model `UAnalise` não está neste build
+- `RK-caa132ecd8ff` Condition: dmd.iddosetor <> '02' — o model `UAnalise` não está neste build
+- `RK-4286b81f1aaa` Condition: not FMostraMovAnalise.Q1.eof — o model `UAnalise` não está neste build
+- `RK-ab063575229d` Procedure: TFAnalise.QRLabel6Print — o model `UAnalise` não está neste build
+- `RK-bbabec77b985` Procedure: TFAnalise.DepoisDeGravadoPublica — o model `UAnalise` não está neste build
+- `RK-66f21e075f4c` Procedure: TFAnalise.FormClose — o model `UAnalise` não está neste build
+- `RK-a5fa22769c35` Procedure: TFRelLaudos.QRLabel4Print — o model `URelLaudos` não está neste build
+- `RK-1b0ce6de9958` Procedure: TFRelLaudos.QRLabel5Print — o model `URelLaudos` não está neste build
+- `RK-110016a3e707` Procedure: TFRelLaudos.QRLabel19Print — o model `URelLaudos` não está neste build
+- `RK-5f3a1bd01fef` Procedure: TFRelLaudos.Qr1BeforePrint — o model `URelLaudos` não está neste build
+- `RK-e6fade3dbd53` Procedure: TFRelLaudos.QRLabel21Print — o model `URelLaudos` não está neste build
+- `RK-9bea898f5f33` Procedure: TFRelLaudos.QRLabel12Print — o model `URelLaudos` não está neste build
+- `RK-43ed12db2585` Procedure: TFRelLaudos.QRLabel9Print — o model `URelLaudos` não está neste build
+- `RK-4dc308ea2281` Condition: Pag = Pg0 — o model `UCadLiberacaoDoc` não está neste build
+- `RK-ab1f80bcdf7b` Condition: EInclusao — o model `UCadLiberacaoDoc` não está neste build
+- `RK-abedd3beda37` Keypress: Form — o model `UCadLiberacaoDoc` não está neste build
+- `RK-0cf027601ea5` Condition: (Pages.ActivePage <> Pg0) — o model `UCadLiberacaoDoc` não está neste build
+- `RK-724b5b77cc8b` Procedure: TFCadLiberacao.BtFecharClick — o model `UCadLiberacaoDoc` não está neste build
+- `RK-885343b1d11c` Procedure: TFCadLiberacao.FormShow — o model `UCadLiberacaoDoc` não está neste build
+- `RK-1ca98191daa2` Procedure: TFCadLiberacao.FormHide — o model `UCadLiberacaoDoc` não está neste build
+- `RK-75511f5686c4` Procedure: TFCadLiberacao.BtGravarClick — o model `UCadLiberacaoDoc` não está neste build
+- `RK-7dd993c6f7b0` Procedure: TFCadLiberacao.BtCancelarClick — o model `UCadLiberacaoDoc` não está neste build
+- `RK-91858a633337` Autorização exigida: operação 'ALT' no módulo 'CADASTRO DE LIBERACAO DE DOCUMENTOS' — o model `UCadLiberacaoDoc` não está neste build
+- `RK-5b19dfde6bed` Procedure: TFCadLiberacao.BtExcluirClick — o model `UCadLiberacaoDoc` não está neste build
+- `RK-1cfa0797aa10` Autorização exigida: operação 'EXC' no módulo 'CADASTRO DE DIRETORIA' — o model `UCadLiberacaoDoc` não está neste build
+- `RK-642585521deb` Condition: Sn('Confirma Exclusão ?') — o model `UCadLiberacaoDoc` não está neste build
+- `RK-a680becf1f26` Procedure: TFCadLiberacao.BtPesquisasClick — o model `UCadLiberacaoDoc` não está neste build
+- `RK-c20e32799a8a` Verifica preenchimento de straux — o model `UCadLiberacaoDoc` não está neste build
+- `RK-6d4ecc35bc22` Condition: IsEmpty — o model `UCadLiberacaoDoc` não está neste build
+- `RK-ec6e5ad0b801` Procedure: TFCadLiberacao.BtDesfazClick — o model `UCadLiberacaoDoc` não está neste build
+- `RK-f937e3903706` Aplica-se quando o registro está em [dsinsert, dsedit] — o model `UCadLiberacaoDoc` não está neste build
+- `RK-89bca41fb5e7` Verifica preenchimento de campo do tipo TDbEdit — o model `UCadLiberacaoDoc` não está neste build
+- `RK-7856d8ea8ff6` Function: TFDatas.LeDatas — o model `UDatas` não está neste build
+- `RK-97ab67def0e6` Procedure: TFDatas.FormShow — o model `UDatas` não está neste build
+- `RK-e612ae52796e` Condition: DataPadrao — o model `UDatas` não está neste build
+- `RK-9ad36f59b201` Procedure: TFDatas.BtConfirmaClick — o model `UDatas` não está neste build
+- `RK-3160205ee850` Keypress: Form — o model `UDatas` não está neste build
+- `RK-ce9e370d3ce6` Enter: EditDtINI — o model `UDatas` não está neste build
+- `RK-b17e75ae0221` Enter: EditDtFIN — o model `UDatas` não está neste build
+- `RK-8ed96a0c11ac` Exit: EditDtFIN — o model `UDatas` não está neste build
+- `RK-c5b5bb8a090a` Procedure: TFDatas.BtFecharClick — o model `UDatas` não está neste build
+- `RK-53621022913d` Procedure: TFDatas.FormCreate — o model `UDatas` não está neste build
+- `RK-9cce99abf85e` Procedure: TFDatas.FormActivate — o model `UDatas` não está neste build
+- `RK-0deb467b3356` Condition: Pag = Pg0 — o model `UCadAto` não está neste build
+- `RK-bf0db4dfd5bc` Condition: EInclusao — o model `UCadAto` não está neste build
+- `RK-b39401cb1f5f` Keypress: Form — o model `UCadAto` não está neste build
+- `RK-7bd5d9718537` Condition: (Pages.ActivePage <> Pg0) — o model `UCadAto` não está neste build
+- `RK-6d6eb5989f4a` Procedure: TFCadAto.BtFecharClick — o model `UCadAto` não está neste build
+- `RK-3776040d928c` Procedure: TFCadAto.FormShow — o model `UCadAto` não está neste build
+- `RK-113168f97c7c` Procedure: TFCadAto.FormHide — o model `UCadAto` não está neste build
+- `RK-b86dea171b67` Procedure: TFCadAto.BtIncluirClick — o model `UCadAto` não está neste build
+- `RK-57d619aeb152` Procedure: TFCadAto.BtGravarClick — o model `UCadAto` não está neste build
+- `RK-d9a42a3f4ef8` Procedure: TFCadAto.BtCancelarClick — o model `UCadAto` não está neste build
+- `RK-1f6d1596befe` Procedure: TFCadAto.BtAlterarClick — o model `UCadAto` não está neste build
+- `RK-f6d21810b836` Procedure: TFCadAto.BtExcluirClick — o model `UCadAto` não está neste build
+- `RK-6e523711115b` Condition: Sn('Confirma Exclusão ?') — o model `UCadAto` não está neste build
+- `RK-46ad413dc40c` Procedure: TFCadAto.BtPesquisasClick — o model `UCadAto` não está neste build
+- `RK-304909dd8bf2` Verifica preenchimento de straux — o model `UCadAto` não está neste build
+- `RK-a70fb223927a` Condition: IsEmpty — o model `UCadAto` não está neste build
+- `RK-a1ae07eb6073` Procedure: TFCadAto.BtDesfazClick — o model `UCadAto` não está neste build
+- `RK-62f9ba472e88` Aplica-se quando o registro está em [dsinsert, dsedit] — o model `UCadAto` não está neste build
+- `RK-6d38cddb3c45` Verifica preenchimento de campo do tipo TDbEdit — o model `UCadAto` não está neste build
+- `RK-c44d35cf8dd9` Procedure: TFEmiteGuiaSaidaNova.QRLabel13Print — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-5090494c4f40`, `RK-f4fa99a77cec` Condition: not Qry.eof — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-48d1ace4294c` Procedure: TFEmiteGuiaSaidaNova.Qr1BeforePrint — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-1e9f38c71e06` Condition: FMudaPortador.MudaPortAdm — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-8311f85ce432` Procedure: TFEmiteGuiaSaidaNova.QRLabel3Print — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-d3576b245ce2` Procedure: TFEmiteGuiaSaidaNova.QRLabel7Print — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-ac9d843bbff1` Procedure: TFEmiteGuiaSaidaNova.QRBand1AfterPrint — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-b9b7d5ba849c` Procedure: TFEmiteGuiaSaidaNova.QRLabel5Print — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-fdc3332cc24e` Procedure: TFEmiteGuiaSaidaNova.QRLabel59Print — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-9bd7b1126515` Verifica preenchimento de fmudaportador.obs — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-d0c5c5febee3` Procedure: TFEmiteGuiaSaidaNova.QRLabel4Print — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-a0e9a6900720` Condition: IDDOSETOR = '00' — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-fe39be28b40e` Condition: IDDOSETOR = '02' — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-2a0eeba6d95f` Condition: IDDOSETOR = '05' — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-2ada2f6e212f` Condition: IDDOSETOR = '07' — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-2b4a155011bc` Condition: IDDOSETOR = '08' — o model `UEmiteGuiaSaidaNova` não está neste build
+- `RK-f59f38079b7b` Procedure: TFRelProcPorAnalista.QRLabel1Print — o model `URelProcPorAnalista2` não está neste build
+- `RK-e667130682ff` Procedure: TFCadUsr.TrocaPaginas — o model `UCadUsr` não está neste build
+- `RK-749a4f2c7425` Condition: Pag = Pg0 — o model `UCadUsr` não está neste build
+- `RK-b0592d7244b6` Keypress: Form — o model `UCadUsr` não está neste build
+- `RK-2d5d57055538` Condition: (Pages.ActivePage <> Pg0) — o model `UCadUsr` não está neste build
+- `RK-4b1bbdc4a977` Procedure: TFCadUsr.BtFecharClick — o model `UCadUsr` não está neste build
+- `RK-73591d86f451` Procedure: TFCadUsr.FormShow — o model `UCadUsr` não está neste build
+- `RK-ee2a6702f218` Condition: not MudaSenha — o model `UCadUsr` não está neste build
+- `RK-fe8b3d4aac13` Procedure: TFCadUsr.FormHide — o model `UCadUsr` não está neste build
+- `RK-c90089b18a31` Procedure: TFCadUsr.BtIncluirClick — o model `UCadUsr` não está neste build
+- `RK-6e47e1087e98` Autorização exigida: operação 'INC' no módulo 'CADASTRO DE USUÁRIOS' — o model `UCadUsr` não está neste build
+- `RK-f31eb3f1d6c4` Change: EditCodigo — o model `UCadUsr` não está neste build
+- `RK-e82b3bfda974` Procedure: TFCadUsr.BtGravarClick — o model `UCadUsr` não está neste build
+- `RK-7d4ec15988d9`, `RK-0baa89594b3c` Condition: mudasenha — o model `UCadUsr` não está neste build
+- `RK-e0f15fbdd51d` Procedure: TFCadUsr.BtCancelarClick — o model `UCadUsr` não está neste build
+- `RK-e9966ade4d17` Autorização exigida: operação 'ALT' no módulo 'CADASTRO DE USUÁRIOS' — o model `UCadUsr` não está neste build
+- `RK-97e36bbe2ab6` Procedure: TFCadUsr.BtExcluirClick — o model `UCadUsr` não está neste build
+- `RK-c9b5c74376b4` Autorização exigida: operação 'EXC' no módulo 'CADASTRO DE USUÁRIOS' — o model `UCadUsr` não está neste build
+- `RK-1024068dff14` Condition: Sn('Confirma Exclusão ?') — o model `UCadUsr` não está neste build
+- `RK-e730a12d565c` Procedure: TFCadUsr.BtPesquisasClick — o model `UCadUsr` não está neste build
+- `RK-0f60b7f4e52a` Verifica preenchimento de straux — o model `UCadUsr` não está neste build
+- `RK-210f4ab9b9d3` Condition: IsEmpty — o model `UCadUsr` não está neste build
+- `RK-dddfacc37a27` Procedure: TFCadUsr.BtDesfazClick — o model `UCadUsr` não está neste build
+- `RK-b4ad79385a49` Exit: EditCodigo — o model `UCadUsr` não está neste build
+- `RK-849eb6043bc9` Aplica-se quando o registro está em [dsinsert, dsedit] — o model `UCadUsr` não está neste build
+- `RK-33efbe2701e7` Verifica preenchimento de campo do tipo TDbEdit — o model `UCadUsr` não está neste build
+- `RK-d605d606d5a5` Exit: EditSenhaant2 — o model `UCadUsr` não está neste build
+- `RK-aed3204b3d43` Condition: Criptografa(EditSenhaAnt) = SenhaDoUsuario — o model `UCadUsr` não está neste build
+- `RK-cc69cc764b84` Condition: (Tenta In [1 .. 3]) And (Not SenhaOK) — o model `UCadUsr` não está neste build
+- `RK-6e28b1a4dbd9` Procedure: TFCadUsr.BtHelpPortadorClick — o model `UCadUsr` não está neste build
+- `RK-09df6e5f84a2`, `RK-6be87758d7f7`, `RK-a483b3d695f6` Aplica-se quando o registro está em [DsInsert, DSEdit] — o model `UCadUsr` não está neste build
+- `RK-276ec5b56419`, `RK-cbf23d29ae58`, `RK-0d0ae6d1dbdb` Condition: FHelp.AtivaHelp(Dmd.DsBrPortador) — o model `UCadUsr` não está neste build
+- `RK-19633f040623` Procedure: TForm1.Button1Click — o model `UBM` não está neste build
+- `RK-1b43e93a5e94` Procedure: Faz — o model `UBM` não está neste build
+- `RK-61be6712ee11` 'vou fazer '+nometab — o model `UBM` não está neste build
+- `RK-856270817e00` Procedure: Faz2 — o model `UBM` não está neste build
+- `RK-07e9225ddc3b` Condition: Query1.fields[0].asstring = proc — o model `UBM` não está neste build
+- `RK-217153e9fc8e`, `RK-d10fdd57b14b`, `RK-899c46050721`, `RK-e95b23d3936a`, `RK-c2fc4efb314f`, `RK-e4716f57077e`, `RK-0a716fa2e07e`, `RK-a5ec5e03e6ed` 't: '+inttostr(t) — o model `UBM` não está neste build
+- `RK-544003dce615`, `RK-adc3f446b2b6` Condition: table1.findkey([proc]) — o model `UBM` não está neste build
+- `RK-353c6043b41d` Procedure: TFRelDoctos.FormShow — o model `URelDoctos` não está neste build
+- `RK-c4aa0c5b1824` Procedure: TFRelDoctos.Button1Click — o model `URelDoctos` não está neste build
+- `RK-c473029af79d` Condition: FHelp.AtivaHelp(Dmd.DsBrSetor) — o model `URelDoctos` não está neste build
+- `RK-d1852d70673e` Condition: FDatas.LeDatas — o model `URelDoctos` não está neste build
+- `RK-f71a670c38cb` Condition: (setoraux = 'T') and (tipoaux = 'T') — o model `URelDoctos` não está neste build
+- `RK-6fe024d0dbc9` Condition: (setoraux = 'T') — o model `URelDoctos` não está neste build
+- `RK-3319e32bd4c8` Condition: (tipoaux = 'T') — o model `URelDoctos` não está neste build
+- `RK-12c7b78b0a26` Procedure: TFRelDoctos.Button2Click — o model `URelDoctos` não está neste build
+- `RK-90f5ea3c792f` Procedure: TFRelDoctos.QRLabel3Print — o model `URelDoctos` não está neste build
+- `RK-d814ccfc0238` Procedure: TFRelDoctos.QRLabel14Print — o model `URelDoctos` não está neste build
+- `RK-786580bb325c` Procedure: TFRelDoctos.QRLabel17Print — o model `URelDoctos` não está neste build
+- `RK-73f75e8a128a` Procedure: TFRelDoctos.Qr1BeforePrint — o model `URelDoctos` não está neste build
+- `RK-20d6588e5130` Procedure: TFRelDoctos.QRGrpFooterAfterPrint — o model `URelDoctos` não está neste build
+- `RK-1acc50c362bb` Procedure: TFRelDoctos.QRLabel18Print — o model `URelDoctos` não está neste build
+- `RK-d478870c1091` Condition: (totsetorprocsresp > 0) — o model `URelDoctos` não está neste build
+- `RK-e60c263c4339` Procedure: TFRelDoctos.QRLabel16Print — o model `URelDoctos` não está neste build
+- `RK-25bb785a4f10` Procedure: TFRelDoctos.QRBand2AfterPrint — o model `URelDoctos` não está neste build
+- `RK-89e970458607` Procedure: TFRelDoctos.QRLabel1Print — o model `URelDoctos` não está neste build
+- `RK-389154a9fb9e` Procedure: TFRelSait1.QRLUsuarioPrint — o model `URelSait` não está neste build
+- `RK-ba35de4ec1c0` Procedure: TFRelEstatisticaEntrada.QRLabel6Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-27dbcd08e5f4` Procedure: TFRelEstatisticaEntrada.DetBeforePrint — o model `URelEstatisticaEntrada` não está neste build
+- `RK-ccc7bbb5c834` Procedure: TFRelEstatisticaEntrada.QR1BeforePrint — o model `URelEstatisticaEntrada` não está neste build
+- `RK-40c4c26f7e57` Procedure: TFRelEstatisticaEntrada.QRLabel7Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-3d1799410d3c` Procedure: TFRelEstatisticaEntrada.QRLabel10Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-35042395e76e` Procedure: TFRelEstatisticaEntrada.QRLabel11Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-1bd9dee1f7d9` Procedure: TFRelEstatisticaEntrada.FootAfterPrint — o model `URelEstatisticaEntrada` não está neste build
+- `RK-feea5a9616df` Procedure: TFRelEstatisticaEntrada.QRLabel9Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-dfa9fd0ddf41` Procedure: TFRelEstatisticaEntrada.QRLabel12Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-75ba08aebc34` Procedure: TFRelEstatisticaEntrada.QRLabel16Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-0df357480f02` Procedure: TFRelEstatisticaEntrada.QRLabel18Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-68a1619aecde` Procedure: TFRelEstatisticaEntrada.QRLabel19Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-96e0cdf9d601` Procedure: TFRelEstatisticaEntrada.QRLabel21Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-4f070eb362f8` Procedure: TFRelEstatisticaEntrada.QRLabel22Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-ed134d32205e` Procedure: TFRelEstatisticaEntrada.QRLabel1Print — o model `URelEstatisticaEntrada` não está neste build
+- `RK-b8d9f532dbe6` Procedure: TFRelProcPorAto.QRLabel16Print — o model `URelProcPorAto` não está neste build
+- `RK-588b863475c8` Procedure: TFRelProcPorAto.QRLabel1Print — o model `URelProcPorAto` não está neste build
+- `RK-ed4332b2af17` Procedure: TFFaixa.btnConfirmaClick — o model `UFaixa` não está neste build
+- `RK-03da60ad074d` Condition: fin - ini > 1000 — o model `UFaixa` não está neste build
+- `RK-ae574c756aa9`, `RK-a15fea4dea06` Condition: Q1.fields[0].asinteger = 0 — o model `UFaixa` não está neste build
+- `RK-01e876d3870f` Condition: cont > 0 — o model `UFaixa` não está neste build
+- `RK-295e687c7323` Procedure: TFFaixa.btnCancelarClick — o model `UFaixa` não está neste build
+- `RK-138d8f17db3b` Keypress: btnCancelar — o model `UFaixa` não está neste build
+- `RK-ee95baae6132` Keypress: Form — o model `UFaixa` não está neste build
+- `RK-710c9488e556` Procedure: TFFaixa.FormShow — o model `UFaixa` não está neste build
+- `RK-5e4808db7065` Procedure: TFRelTempoDeProcesso.QRLabel16Print — o model `URelTempoDeProcesso` não está neste build
+- `RK-c93020efce66` Procedure: TFRelTempoDeProcesso.QRLabel6Print — o model `URelTempoDeProcesso` não está neste build
+- `RK-8fc72204ad1f` Procedure: TFRelTempoDeProcesso.Qr1BeforePrint — o model `URelTempoDeProcesso` não está neste build
+- `RK-7159bc0023c8` Procedure: TFRelTempoDeProcesso.BandFootAfterPrint — o model `URelTempoDeProcesso` não está neste build
+- `RK-e1b688d4591b` Procedure: TFRelTempoDeProcesso.QRLabel17Print — o model `URelTempoDeProcesso` não está neste build
+- `RK-80e4a08ba511` Procedure: TFRelTempoDeProcesso.QRLabel19Print — o model `URelTempoDeProcesso` não está neste build
+- `RK-6d5040b40fc8` Condition: totprocs > 0 — o model `URelTempoDeProcesso` não está neste build
+- `RK-56dc99987dea` Procedure: TFRelTempoDeProcesso.QRLabel20Print — o model `URelTempoDeProcesso` não está neste build
+- `RK-26b300a411b4` Procedure: TFRelTempoDeProcesso.QRLabel22Print — o model `URelTempoDeProcesso` não está neste build
+- `RK-8a21a8facae5` Condition: totprocsg > 0 — o model `URelTempoDeProcesso` não está neste build
+- `RK-fc3215c17813` Procedure: TFRelTempoDeProcesso.QRDBText9Print — o model `URelTempoDeProcesso` não está neste build
+- `RK-c7af2ec445ea` Procedure: TFRelTempoDeProcesso.QRLabel1Print — o model `URelTempoDeProcesso` não está neste build
+- `RK-00521c683bb5` Procedure: TFCadSetor.TrocaPaginas — o model `UCadSetor` não está neste build
+- `RK-8806bbce9c46` Condition: Pag = Pg0 — o model `UCadSetor` não está neste build
+- `RK-c327a3d89d18` Keypress: Form — o model `UCadSetor` não está neste build
+- `RK-693fa0fe2c70` Condition: (Pages.ActivePage <> Pg0) — o model `UCadSetor` não está neste build
+- `RK-5e60518f8931` Procedure: TFCadSetor.BtFecharClick — o model `UCadSetor` não está neste build
+- `RK-c5f6ba42f54e` Procedure: TFCadSetor.FormShow — o model `UCadSetor` não está neste build
+- `RK-cffc157a10c3` Procedure: TFCadSetor.FormHide — o model `UCadSetor` não está neste build
+- `RK-4a1df43eee2b` Procedure: TFCadSetor.BtIncluirClick — o model `UCadSetor` não está neste build
+- `RK-080e111fc1b5` Autorização exigida: operação 'INC' no módulo 'CADASTRO DE SETORES' — o model `UCadSetor` não está neste build
+- `RK-4643d2637240` Change: EditCodigo — o model `UCadSetor` não está neste build
+- `RK-09f57b2528c1` Procedure: TFCadSetor.BtGravarClick — o model `UCadSetor` não está neste build
+- `RK-c082d30a45b6` Procedure: TFCadSetor.BtCancelarClick — o model `UCadSetor` não está neste build
+- `RK-5ed97bf5036c` Procedure: TFCadSetor.BtAlterarClick — o model `UCadSetor` não está neste build
+- `RK-dc4ac37aad41` Autorização exigida: operação 'ALT' no módulo 'CADASTRO DE SETORES' — o model `UCadSetor` não está neste build
+- `RK-bed5e73d748d` Procedure: TFCadSetor.BtExcluirClick — o model `UCadSetor` não está neste build
+- `RK-6841ecacbdb2` Autorização exigida: operação 'EXC' no módulo 'CADASTRO DE SETORES' — o model `UCadSetor` não está neste build
+- `RK-b5e17f32a1b2` Condition: Sn('Confirma Exclusão ?') — o model `UCadSetor` não está neste build
+- `RK-a7007d3ee544` Procedure: TFCadSetor.BtPesquisasClick — o model `UCadSetor` não está neste build
+- `RK-220fa49010b7` Verifica preenchimento de straux — o model `UCadSetor` não está neste build
+- `RK-a6162495f327` Condition: IsEmpty — o model `UCadSetor` não está neste build
+- `RK-d5b82fbc2381` Procedure: TFCadSetor.BtDesfazClick — o model `UCadSetor` não está neste build
+- `RK-2324e4a5340b` Procedure: TFRelEstatisticaSaida.QRLabel6Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-3df3254ad37d` Procedure: TFRelEstatisticaSaida.DetBeforePrint — o model `URelEstatisticaSaida` não está neste build
+- `RK-5de4ef515e16` Procedure: TFRelEstatisticaSaida.QR1BeforePrint — o model `URelEstatisticaSaida` não está neste build
+- `RK-c62290a511ea` Procedure: TFRelEstatisticaSaida.QRLabel7Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-a7e919eea5a3` Procedure: TFRelEstatisticaSaida.QRLabel10Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-44c3caec92df` Procedure: TFRelEstatisticaSaida.QRLabel11Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-8664758d79cd` Procedure: TFRelEstatisticaSaida.FootAfterPrint — o model `URelEstatisticaSaida` não está neste build
+- `RK-5a40744eb907` Condition: quebrei — o model `URelEstatisticaSaida` não está neste build
+- `RK-ca5d272a9e53` Procedure: TFRelEstatisticaSaida.QRLabel9Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-26db60f96f83` Procedure: TFRelEstatisticaSaida.QRLabel12Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-525a85e01c4f` Procedure: TFRelEstatisticaSaida.QRLabel16Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-b96f17c84db7` Procedure: TFRelEstatisticaSaida.QRLabel18Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-74301ea1b9ae` Procedure: TFRelEstatisticaSaida.QRLabel19Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-1c232c25049c` Procedure: TFRelEstatisticaSaida.QRLabel21Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-ca9a6701e6c1` Procedure: TFRelEstatisticaSaida.QRLabel22Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-119d7f5d78df` Procedure: TFRelEstatisticaSaida.QRLabel1Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-b12c482c0612` Procedure: TFRelEstatisticaSaida.QRDBText1Print — o model `URelEstatisticaSaida` não está neste build
+- `RK-c544b145e4ca` Procedure: TFRelEstatisticaSaida.FootBeforePrint — o model `URelEstatisticaSaida` não está neste build
+- `RK-3d3f2894e6aa` Condition: datasaidaant <> 'xx' — o model `URelEstatisticaSaida` não está neste build
+- `RK-2da33c6d4d36` Function: TFEtqProcesso.PadRight — o model `UEtqProcesso` não está neste build
+- `RK-86d177b4c6b9` Procedure: TFEtqProcesso.Imprime — o model `UEtqProcesso` não está neste build
+- `RK-966b79b063c9` Condition: ImpressoraPequena — o model `UEtqProcesso` não está neste build
+- `RK-0aac456e49ca` Condition: (intImpressas mod 12 <> 0) — o model `UEtqProcesso` não está neste build
+- `RK-d7078b48f474` Condition: dmd.IDDOSETOR <> '00' — o model `UEtqProcesso` não está neste build
+- `RK-3ecba43f47ca` Procedure: TFEtqProcesso.ImprimeEtq — o model `UEtqProcesso` não está neste build
+- `RK-ef46ff45773e` Condition: CancelaImpressao — o model `UEtqProcesso` não está neste build
+- `RK-55d5b5554360` Condition: MessageDlg('Deseja Cancelar a Impressão ?', MtConfirmation, [MbYes, MbNo], 1) = Mryes — o model `UEtqProcesso` não está neste build
+- `RK-fabcd62de762` Condition: Not (CancelaImpressao) — o model `UEtqProcesso` não está neste build
+- `RK-bab2864f2748` Condition: Gravadas >= 4 — o model `UEtqProcesso` não está neste build
+- `RK-bbcf35630aec` Procedure: TFEtqProcesso.TerminaEtq — o model `UEtqProcesso` não está neste build
+- `RK-dbbb1699d05f` Condition: Gravadas >= 0 — o model `UEtqProcesso` não está neste build
+- `RK-8974c29b371c` Procedure: TFEtqProcesso.BtCancelaClick — o model `UEtqProcesso` não está neste build
+- `RK-433998bf33de` Procedure: TFEtqProcesso.FormShow — o model `UEtqProcesso` não está neste build
+- `RK-ccc65a8765aa` Procedure: TFRelProdutividadePorAnalista.QRLabel6Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-3ed4b424cb82` Procedure: TFRelProdutividadePorAnalista.DetBeforePrint — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-7827a2fbd7d6` Procedure: TFRelProdutividadePorAnalista.QR1BeforePrint — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-304a0fa3f112` Procedure: TFRelProdutividadePorAnalista.QRLabel7Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-9deac621adcc` Procedure: TFRelProdutividadePorAnalista.QRLabel10Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-a13a74b8ca12` Procedure: TFRelProdutividadePorAnalista.QRLabel11Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-d285d6124bde` Procedure: TFRelProdutividadePorAnalista.FootAfterPrint — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-4032f73369f9` Procedure: TFRelProdutividadePorAnalista.QRLabel9Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-7e9c76d5fb96` Procedure: TFRelProdutividadePorAnalista.QRLabel12Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-d20f852506d5` Procedure: TFRelProdutividadePorAnalista.QRLabel16Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-9f591ba6b085` Procedure: TFRelProdutividadePorAnalista.QRLabel18Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-be597c42b760` Procedure: TFRelProdutividadePorAnalista.QRLabel19Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-8664b9c02431` Procedure: TFRelProdutividadePorAnalista.QRLabel1Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-1cab00ee84f8` Procedure: TFRelProdutividadePorAnalista.QRLabel21Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-731afcbb298f` Procedure: TFRelProdutividadePorAnalista.QRLabel22Print — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-eaac73f06700` Procedure: TFRelProdutividadePorAnalista.FootBeforePrint — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-93ddc9faaf1d` Condition: (totpa > 0) or (totpe > 0) or (totpd > 0) or (totout > 0) — o model `URelProdutividadePorAnalista` não está neste build
+- `RK-aa3d97842119` Exit: EditPlaca — o model `UVistoriaEmTransito` não está neste build
+- `RK-d6473420e1cc` Verifica preenchimento de editplaca — o model `UVistoriaEmTransito` não está neste build
+- `RK-c46146f13807` Verifica se Q2 retornou registro — o model `UVistoriaEmTransito` não está neste build
+- `RK-15fb1f88d1fe`, `RK-5bf868f39fdc`, `RK-d89024322593` Verifica se Q retornou registro — o model `UVistoriaEmTransito` não está neste build
+- `RK-717f07739977` Condition: Not IsEmpty — o model `UVistoriaEmTransito` não está neste build
+- `RK-c1e41781a82c`, `RK-1f60c178f5fa` Condition: Q.recordcount = 1 — o model `UVistoriaEmTransito` não está neste build
+- `RK-f44b6a79f5c5` Procedure: TFVistoriaEmTransito.FormShow — o model `UVistoriaEmTransito` não está neste build
+- `RK-fa0a94903f65`, `RK-b17d92116e0e` Condition: Controls[I] is TEdit — o model `UVistoriaEmTransito` não está neste build
+- `RK-03b1566f5541` Exit: EditCodigo — o model `UVistoriaEmTransito` não está neste build
+- `RK-1ec3eaa9db19` Condition: FMAIN.ExisteProcesso(editcodigo) — o model `UVistoriaEmTransito` não está neste build
+- `RK-1b73c92f2804` Condition: templaca — o model `UVistoriaEmTransito` não está neste build
+- `RK-9163cf036cc6` Keypress: Form — o model `UVistoriaEmTransito` não está neste build
+- `RK-118c23737bf9` Procedure: TFVistoriaEmTransito.BtCancelarClick — o model `UVistoriaEmTransito` não está neste build
+- `RK-c1aa06d32438` Procedure: TFVistoriaEmTransito.FormHide — o model `UVistoriaEmTransito` não está neste build
+- `RK-ef94135a5ca6` Condition: State In [Dsedit, DsInsert] — o model `UVistoriaEmTransito` não está neste build
+- `RK-8a251f93d56c` Condition: Controls[i] is TComboBox — o model `UVistoriaEmTransito` não está neste build
+- `RK-07590de13651` Exit: EditMunicipio — o model `UVistoriaEmTransito` não está neste build
+- `RK-42166cf9f361` Verifica preenchimento de editMunicipio — o model `UVistoriaEmTransito` não está neste build
+- `RK-ba0f1eee576d` Exit: EditUf — o model `UVistoriaEmTransito` não está neste build
+- `RK-90e208e69916` Verifica preenchimento de edituf — o model `UVistoriaEmTransito` não está neste build
+- `RK-95050a40d9e7` Enter: EditMunicipio — o model `UVistoriaEmTransito` não está neste build
+- `RK-ac9498a21a2f` Verifica preenchimento de editplaca — o model `UVistoriaEmTransito` não está neste build
+- `RK-649ba2d0c911` Procedure: TFVistoriaEmTransito.BtPesquisaProcClick — o model `UVistoriaEmTransito` não está neste build
+- `RK-f871b8ba71d8` Condition: InputQuery('Pesquisa por Contra-Laudo', 'Informe número :', num) — o model `UVistoriaEmTransito` não está neste build
+- `RK-c2c9721eca27` Exit: EditContraLaudo — o model `UVistoriaEmTransito` não está neste build
+- `RK-f33d0cf91489` Verifica preenchimento de editcontralaudo — o model `UVistoriaEmTransito` não está neste build
+- `RK-3fccace9ff95`, `RK-0def68d44d79`, `RK-0941e7b11465` Condition: Q1.fields[0].AsInteger = 0 — o model `UVistoriaEmTransito` não está neste build
+- `RK-b1195a3fef9b` Exit: EditContraLaudo2 — o model `UVistoriaEmTransito` não está neste build
+- `RK-8ce09742fc8e` Verifica preenchimento de editcontralaudo2 — o model `UVistoriaEmTransito` não está neste build
+- `RK-4d0cde61f49e` Exit: EditContraLaudo1 — o model `UVistoriaEmTransito` não está neste build
+- `RK-52300fbdbe8b` Verifica preenchimento de editcontralaudo1 — o model `UVistoriaEmTransito` não está neste build
+- `RK-97a2fcf4bbe0` Procedure: TFMudaPortador.BtCancelaClick — o model `UMudaPortador` não está neste build
+- `RK-7ad6532cb091`, `RK-900ce1975dac` Condition: (not SaidaEmplacamento) and (not SaidaAdministrativo) — o model `UMudaPortador` não está neste build
+- `RK-877f450847bf` Condition: ((dmd.codigousuario = 1) or (dmd.codigousuario = 5013) or (dmd.codigousuario = 5026) or (dmd.codigousuario = 5027) or (dmd.codigousuario = 5028) or (dmd.codigousuario = 5030)) and (length(trim(obs2)) > 2) — o model `UMudaPortador` não está neste build
+- `RK-bd697f6d3166` Condition: sn('Deseja usar a observação como análise ?') — o model `UMudaPortador` não está neste build
+- `RK-30748054a3ae` Condition: CLBMuda.Checked[F] — o model `UMudaPortador` não está neste build
+- `RK-3f7b637d7498` Condition: (not SaidaEmplacamento) and (not SaidaAdministrativo) and (Fmain.Confirmarec) and (tipoportdst <> 'TMP') — o model `UMudaPortador` não está neste build
+- `RK-8a2b3cc9a79b` Condition: SaidaEmplacamento or SaidaAdministrativo — o model `UMudaPortador` não está neste build
+- `RK-24c9aecf1cf2` Condition: Fmain.Confirmarec and (tipoportdst <> 'TMP') — o model `UMudaPortador` não está neste build
+- `RK-8b817d10689b` Condition: gravaanalise — o model `UMudaPortador` não está neste build
+- `RK-87ab96262c97`, `RK-1fffd8e8358e` Condition: Dmd.DBProc.InTransaction — o model `UMudaPortador` não está neste build
+- `RK-6243791f2bad` Operação Abortada, tente novamente!! — o model `UMudaPortador` não está neste build
+- `RK-6055ddd71436` Condition: SaidaEmplacamento — o model `UMudaPortador` não está neste build
+- `RK-95b982261f7c` Condition: SaidaAdministrativo and (dmd.iddosetor = '05') — o model `UMudaPortador` não está neste build
+- `RK-619351db8280` Operação Realizada !!! — o model `UMudaPortador` não está neste build
+- `RK-48758b9cf2f3` Procedure: TFCadPortador.TrocaPaginas — o model `UCadPortador` não está neste build
+- `RK-dc9f89e1e950` Condition: Pag = Pg0 — o model `UCadPortador` não está neste build
+- `RK-64cc98ac0e87` Condition: EInclusao — o model `UCadPortador` não está neste build
+- `RK-ffef75266e99` Keypress: Form — o model `UCadPortador` não está neste build
+- `RK-b99cd86efa90` Condition: (Pages.ActivePage <> Pg0) — o model `UCadPortador` não está neste build
+- `RK-0b685e942bf9` Procedure: TFCadPortador.BtFecharClick — o model `UCadPortador` não está neste build
+- `RK-f4a5b0334a34` Procedure: TFCadPortador.FormShow — o model `UCadPortador` não está neste build
+- `RK-2e8d61e53e2f` Procedure: TFCadPortador.FormHide — o model `UCadPortador` não está neste build
+- `RK-51f1accbae06` Procedure: TFCadPortador.BtIncluirClick — o model `UCadPortador` não está neste build
+- `RK-0e5bf79c503f` Autorização exigida: operação 'INC' no módulo 'CADASTRO DE PORTADORES' — o model `UCadPortador` não está neste build
+- `RK-51aa881183eb` Change: EditCodigo — o model `UCadPortador` não está neste build
+- `RK-8cda2eeb0577` Procedure: TFCadPortador.BtGravarClick — o model `UCadPortador` não está neste build
+- `RK-0740b9623a63` Procedure: TFCadPortador.BtCancelarClick — o model `UCadPortador` não está neste build
+- `RK-49db07900e59` Procedure: TFCadPortador.BtAlterarClick — o model `UCadPortador` não está neste build
+- `RK-0955ad0c8787` Autorização exigida: operação 'ALT' no módulo 'CADASTRO DE PORTADORES' — o model `UCadPortador` não está neste build
+- `RK-e13e36e43b20` Procedure: TFCadPortador.BtExcluirClick — o model `UCadPortador` não está neste build
+- `RK-1f2f1e87e738` Autorização exigida: operação 'EXC' no módulo 'CADASTRO DE PORTADORES' — o model `UCadPortador` não está neste build
+- `RK-9727052944c4` Condition: Sn('Confirma Exclusão ?') — o model `UCadPortador` não está neste build
+- `RK-8b250f8ba2d3` Procedure: TFCadPortador.BtPesquisasClick — o model `UCadPortador` não está neste build
+- `RK-c4896afbcfef` Verifica preenchimento de straux — o model `UCadPortador` não está neste build
+- `RK-261578081bcc` Condition: IsEmpty — o model `UCadPortador` não está neste build
+- `RK-3a9d4c0d4b6d` Procedure: TFCadPortador.BtDesfazClick — o model `UCadPortador` não está neste build
+- `RK-fbe3aaaab0c2` Exit: EditCodigo — o model `UCadPortador` não está neste build
+- `RK-1591788f3b34`, `RK-0cd7b3af0208` Aplica-se quando o registro está em [dsinsert, dsedit] — o model `UCadPortador` não está neste build
+- `RK-b2e2b999584e` Verifica preenchimento de campo do tipo TDbEdit — o model `UCadPortador` não está neste build
+- `RK-4e3bc2e93a98` Procedure: TFCadAcesso.TrocaPaginas — o model `UCadAcesso` não está neste build
+- `RK-ffe642371718` Condition: Pag = Pg0 — o model `UCadAcesso` não está neste build
+- `RK-484f551d7a49` Condition: EInclusao — o model `UCadAcesso` não está neste build
+- `RK-2528f4da4637` Keypress: Form — o model `UCadAcesso` não está neste build
+- `RK-6d80864380d0` Condition: (Pages.ActivePage <> Pg0) — o model `UCadAcesso` não está neste build
+- `RK-cc31409a96f6` Procedure: TFCadAcesso.BtFecharClick — o model `UCadAcesso` não está neste build
+- `RK-32ff057daa07` Procedure: TFCadAcesso.FormShow — o model `UCadAcesso` não está neste build
+- `RK-18a4014f50e7` Procedure: TFCadAcesso.FormHide — o model `UCadAcesso` não está neste build
+- `RK-326467b06e9e` Procedure: TFCadAcesso.BtIncluirClick — o model `UCadAcesso` não está neste build
+- `RK-4da8d63bf392` Change: EditIdModulo — o model `UCadAcesso` não está neste build
+- `RK-d8a14d921d40` Procedure: TFCadAcesso.BtGravarClick — o model `UCadAcesso` não está neste build
+- `RK-e30190be429a` Procedure: TFCadAcesso.BtCancelarClick — o model `UCadAcesso` não está neste build
+- `RK-c31b34a95260` Procedure: TFCadAcesso.BtAlterarClick — o model `UCadAcesso` não está neste build
+- `RK-882ffaa2c6dd` Procedure: TFCadAcesso.BtExcluirClick — o model `UCadAcesso` não está neste build
+- `RK-d851909b1be8` Condition: Sn('Confirma Exclusão ?') — o model `UCadAcesso` não está neste build
+- `RK-125b0f9866b4` Procedure: TFCadAcesso.BtPesquisasClick — o model `UCadAcesso` não está neste build
+- `RK-8c05a33f4d2e` Procedure: TFCadAcesso.BtDesfazClick — o model `UCadAcesso` não está neste build
+- `RK-3ba5f9bab8e6` Exit: EditIdModulo — o model `UCadAcesso` não está neste build
+- `RK-ea7c07392d2c` Aplica-se quando o registro está em [dsinsert, dsedit] — o model `UCadAcesso` não está neste build
+- `RK-1b4049bde9f0` Verifica preenchimento de campo do tipo TDbEdit — o model `UCadAcesso` não está neste build
+- `RK-e8c4591bf731` Procedure: TFCadAcesso.BtHelpUsrClick — o model `UCadAcesso` não está neste build
+- `RK-873e66c0e44c` Aplica-se quando o registro está em [DsInsert, DSEdit] — o model `UCadAcesso` não está neste build
+- `RK-3a2f4f2227ce`, `RK-67f92b2b8c2d` Condition: FHelp.AtivaHelp(Dmd.DsBrUsr) — o model `UCadAcesso` não está neste build
+- `RK-858fb677a52c` Exit: EditIdUsr — o model `UCadAcesso` não está neste build
+- `RK-e28900daa4b8` Aplica-se quando o registro está em [DsInsert, DsEdit] — o model `UCadAcesso` não está neste build
+- `RK-e402676fbc68` Procedure: TFCadAcesso.Mdulo1Click — o model `UCadAcesso` não está neste build
+- `RK-8229838eb269` Verifica preenchimento de straux — o model `UCadAcesso` não está neste build
+- `RK-dbdf1bd715d1`, `RK-9daefd2b9d54` Condition: IsEmpty — o model `UCadAcesso` não está neste build
+- `RK-99aaa768b264` Procedure: TFCadAcesso.Usurio1Click — o model `UCadAcesso` não está neste build
